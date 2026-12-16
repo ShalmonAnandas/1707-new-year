@@ -66,11 +66,13 @@ test('production validates configuration without embedding details in dist or lo
     env:{...process.env, VERCEL_ENV:'production', ...env, ...overrides}, encoding:'utf8',
   })
   assert.notEqual(build({EVENT_ADDRESS:''}).status, 0)
-  const result = build({})
+  assert.notEqual(build({EVENT_MAPS_URL:'https://example.org/not-maps'}).status, 0)
+  const maps = 'https://maps.app.goo.gl/PrivateExample'
+  const result = build({EVENT_MAPS_URL:maps})
   assert.equal(result.status, 0, result.stderr)
   const files = readdirSync('dist')
   assert.ok(!files.includes('party.ics') && !files.includes('invite.html'))
-  for (const value of Object.values(env)) {
+  for (const value of [...Object.values(env), maps]) {
     assert.ok(!(result.stdout + result.stderr).includes(value))
     for (const file of files) assert.ok(!readFileSync('dist/' + file).includes(value), file)
   }

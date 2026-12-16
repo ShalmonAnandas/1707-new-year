@@ -1,3 +1,4 @@
+import { isGoogleMap } from './maps.js'
 const $ = selector => document.querySelector(selector)
 const refresh = $('#refresh')
 const retry = $('#retry')
@@ -36,14 +37,15 @@ async function update() {
 async function locate() {
   retry.hidden = true
   try {
-    const {venue, address, maps} = await get('/api/invite')
-    const query = new URL(maps).searchParams.get('query')
-    if (!query || !maps.startsWith('https://www.google.com/maps/')) throw Error('Invalid map')
-    $('#location').textContent = [venue, address].filter(Boolean).join(', ')
+    const {venue, address, maps, pin} = await get('/api/invite?format=map')
+    if (!isGoogleMap(maps)) throw Error('Invalid map')
+    const location = [venue, address].filter(Boolean).join(', ')
+    $('#location').textContent = location
+    $('#map-note').hidden = Boolean(pin)
     $('#directions').href = maps
     $('#directions').hidden = false
     const frame = $('iframe')
-    frame.src = 'https://www.google.com/maps?' + new URLSearchParams({q:query, z:'17', output:'embed'})
+    frame.src = 'https://www.google.com/maps?' + new URLSearchParams({...(pin || {q:location}), z:'17', output:'embed'})
     frame.hidden = false
   } catch {
     $('#location').textContent = 'Location unavailable. Check the invite chat.'

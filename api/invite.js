@@ -1,3 +1,4 @@
+import { mapPin } from '../lib/maps.js'
 import { eventDetails, calendar, fallback } from '../lib/event.js'
 
 export function inviteResponse(request, env) {
@@ -26,7 +27,11 @@ export function inviteResponse(request, env) {
     return new Response(fallback(details), {headers:{...headers, 'Content-Type':'text/html; charset=utf-8'}})
   }
   const {venue, address, contact, date, time, maps} = details
-  return Response.json({venue, address, contact, date, time, maps}, {headers})
+  const data = {venue, address, contact, date, time, maps}
+  if (format === 'map') {
+    return mapPin(maps).then(pin => Response.json({...data, pin}, {headers}))
+  }
+  return Response.json(data, {headers})
 }
 
 export default { fetch: request => inviteResponse(request, process.env) }

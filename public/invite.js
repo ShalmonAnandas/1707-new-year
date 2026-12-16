@@ -1,3 +1,4 @@
+import { isGoogleMap } from './maps.js'
 import { event } from './content.js'
 
 const key = '1707.guest.v1'
@@ -83,7 +84,7 @@ export function showInvite(stage, replay, archive) {
       const data = await response.json()
       if (!reply.isConnected) return
       const {date, time, venue, address, contact, maps} = data
-      if (!date || !time || !address || !contact || !maps?.startsWith('https://www.google.com/maps/')) {
+      if (!date || !time || !address || !contact || !isGoogleMap(maps)) {
         throw Error('Invalid details')
       }
       details = data
