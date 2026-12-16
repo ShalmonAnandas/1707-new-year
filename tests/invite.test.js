@@ -2,7 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { handle } from '../lib/rsvp.js'
-import { store, bucket } from '../lib/redis.js'
 
 const guestId = randomUUID()
 const valid = {guestId, action:'save', name:' A ', attending:true, note:'  Testing '}
@@ -44,21 +43,4 @@ test('no public list, invalid inputs rejected, rate limits and storage errors fa
   const failure = await post(valid, { save:async () => { throw Error('secret') } })
   assert.equal(failure.status, 503)
   assert.deepEqual(await failure.json(), {})
-})
-
-test('Upstash accepts both new and updated hash fields, rejects missing acknowledgements', async t => {
-  process.env.UPSTASH_REDIS_REST_URL = 'https://redis.example'
-  process.env.UPSTASH_REDIS_REST_TOKEN = 'test'
-  const results = [{result:1},{result:0},{error:'unavailable'},{result:null}]
-  t.mock.method(globalThis, 'fetch', async (url, options) => {
-    assert.equal(url, 'https://redis.example')
-    assert.equal(options.headers.authorization, 'Bearer test')
-    const [operation, collection, key, json] = JSON.parse(options.body)
-    assert.equal(operation, 'HSET')
-    assert.equal(collection, bucket)
-    assert.equal(key.length, 64)
-    assert.ok(!json.includes(guestId))
-    return Response.json(results.shift())
-  })
-  for (const status of [200,200,503,503]) assert.equal((await post(valid,store)).status, status)
 })

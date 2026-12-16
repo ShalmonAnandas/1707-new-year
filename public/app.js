@@ -4,12 +4,10 @@ import { showInvite } from './invite.js'
 const $ = s => document.querySelector(s)
 const stage = $('main')
 const boot = stage.innerHTML
-const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const sound = $('#audio')
 const skip = $('#skip')
 let audio
 let scene
-let frame
 
 function chime(frequency = 680) {
   if (!audio || sound.ariaPressed !== 'true' || document.hidden) return
@@ -32,24 +30,7 @@ sound.onclick = () => {
 }
 if (!window.AudioContext) sound.hidden = true
 
-// One cancellable clock for all story beats. Ignore time spent in the background.
-function timeline(ticks) {
-  cancelAnimationFrame(frame)
-  let elapsed = 0, previous = performance.now()
-  function update(now) {
-    elapsed += Math.max(0, Math.min(100, now - previous))
-    previous = now
-    if (elapsed >= ticks[0][0]) {
-      const [, action] = ticks.shift()
-      if (ticks.length) frame = requestAnimationFrame(update)
-      action()
-    } else frame = requestAnimationFrame(update)
-  }
-  frame = requestAnimationFrame(update)
-}
-
 function enter(id, html) {
-  cancelAnimationFrame(frame)
   scene = id
   document.body.dataset.scene = id
   skip.hidden = id === 'invite'
@@ -67,42 +48,35 @@ function chat() {
   chime()
   enter('chat', `
     <section class="window">
-      <div class="bar"><span>1707 // Messenger</span><i class="bars"></i></div>
+      <div class="bar"><span>Private channel</span><i class="bars"></i></div>
       <div class="body">
-        <div class="sender"><div class="avatar">?</div>
-          <div><h2>YOU // 2027</h2><small>Online (temporally impossible)</small></div>
+        <div class="sender">
+          <img src="/hourglass.svg" width="46" alt="">
+          <div><h2>You <em> / 2027</em></h2><small>Online (temporally impossible)</small></div>
         </div>
         <div id="thread" aria-live="polite"></div>
         <div class="choices">${story.replies.map(([label]) => `<button class="secondary">${label}</button>`).join('')}</div>
       </div>
     </section>`)
   const thread = $('#thread')
-  const add = (line, fromMe = false) => {
+  function add(line, fromMe = false) {
     const message = document.createElement('p')
     if (fromMe) message.className = 'me'
     message.textContent = line
     thread.append(message)
   }
-  function messages(lines) {
-    thread.innerHTML = ''
-    lines.forEach((line, index) => {
-      add(line)
-      thread.lastChild.style.animationDelay = index * 0.48 + 's'
-    })
-  }
-  messages(story.greeting)
-  thread.onclick = () => thread.classList.add('instant')
+  story.greeting.forEach(line => add(line))
   document.querySelectorAll('.choices button').forEach((button, i) => {
     button.onclick = () => {
       const [reply, response] = story.replies[i]
-      messages([response, ...story.warning])
+      thread.replaceChildren()
       add(reply, true)
-      thread.prepend(thread.lastChild)
-      $('.choices').innerHTML = '<button class="primary">Continue <i class="next"></i></button>'
+      add(response)
+      story.warning.forEach(line => add(line))
+      $('.choices').innerHTML = '<button class="primary">Show me the report <i class="next"></i></button>'
       $('.choices button').onclick = incident
       $('.choices button').focus({preventScroll:true})
       chime(860)
-      timeline([[4800, incident]])
     }
   })
 }
@@ -110,18 +84,16 @@ function chat() {
 function incident() {
   chime(169)
   enter('incident', `
-    <section class="window danger" role="alertdialog" aria-labelledby="issue" aria-describedby="cause">
-      <div class="bar"><span>Incident #2026-1231</span><b>Critical</b></div>
+    <section class="window danger" aria-labelledby="issue">
+      <div class="bar"><span>Incident № 2026-1231</span><b>Critical</b></div>
       <div class="body">
         <div class="warning" aria-hidden="true">!</div>
-        <h2 id="issue">Year integrity<br>check failed</h2>
+        <h2 id="issue">Year integrity<br><em>check failed</em></h2>
         <p id="cause">The Great Meme Reset did not reset anything.</p>
-        <button class="primary">Acknowledge incident</button>
+        <button class="primary">Review the damage <i class="next"></i></button>
       </div>
     </section>`)
   $('.danger button').onclick = purge
-  $('.danger button').focus({preventScroll:true})
-  timeline([[3300, purge]])
 }
 
 // Shuffle once per page, keeping at least two local references in each run.
@@ -134,66 +106,81 @@ const queue = [...sample(artifacts.slice(0,4), 2), ...sample(artifacts.slice(4),
 function purge() {
   enter('purge', `
     <section class="window">
-      <div class="bar">1707.BEER // Simulation <i class="bars"></i></div>
+      <div class="bar">Quarantine register <span id="folio"></span></div>
       <div class="body">
-        <h2>Deleting 2026</h2>
-        <p class="path">/YEAR_2026/CULTURAL_CACHE</p>
-        <div id="logs"></div>
+        <h2>Deleting <em>2026</em></h2>
         <div class="meter"><div><b></b></div><output></output></div>
-        <p id="reason" role="status"></p>
+        <div id="logs" aria-live="polite" aria-atomic="true">
+          <b></b><p></p><div id="reason"></div>
+        </div>
+        <div class="file-actions">
+          <button id="previous" aria-label="Previous file"><i class="next"></i></button>
+          <button class="primary" id="resolve"><span></span><i class="next"></i></button>
+        </div>
       </div>
     </section>`)
-  function progress(percent, count, reason = '') {
+  // Turn one page per action. Both the order and the file remain stable while reading.
+  const percentages = [6, 34, 67, 84, 99]
+  let index = 0
+  function renderFile() {
+    const [file, joke, decision] = queue[index]
+    const percent = percentages[index]
+    const last = index === queue.length - 1
+    $('#folio').textContent = 'File 0' + (index + 1) + ' / 05'
     $('.meter b').style.width = percent + '%'
     $('output').textContent = percent + '%'
-    $('#reason').textContent = reason
-    $('#logs').innerHTML = queue.slice(0, count).map(([file, joke]) =>
-      `<div><b>&gt; ${file}</b><p>${joke}</p></div>`).join('')
+    $('#logs b').textContent = file
+    $('#logs p').textContent = joke
+    $('#reason').textContent = last ? 'Shutdown blocked by an invitation.' :
+      percent === 67 ? 'WHY IS IT ALWAYS 67' : ''
+    $('#previous').disabled = index === 0
+    $('#resolve span').textContent = last ? 'Inspect invitation' : decision
+    if (index === 0 && document.activeElement === $('#previous')) $('#resolve').focus()
     chime(250 + percent * 4)
   }
-  progress(6, 1)
-  timeline([
-    [1100, () => progress(34, 2)],
-    [2200, () => progress(67, 3, 'WHY IS IT ALWAYS 67')],
-    [4200, () => progress(84, 4)],
-    [5300, () => progress(99, 5, 'FAILED // An invitation is blocking shutdown.')],
-    [7400, notification],
-  ])
+  $('#previous').onclick = () => { index--; renderFile() }
+  $('#resolve').onclick = () => {
+    if (index === queue.length - 1) return notification()
+    index++
+    renderFile()
+  }
+  renderFile()
 }
 
 function notification() {
   chime(990)
   enter('toast', `
-    <section class="window retro">
-      <div class="bar">1707 Mail // 1 unread</div>
+    <section class="window mail">
+      <div class="bar">Temporal post <span>1 unread</span></div>
       <div class="body">
-        <img src="/mail.svg" width="100" alt="">
-        <h2>You've got a party!</h2>
+        <img src="/dispatch.webp" width="148" alt="">
+        <h2>You’ve got <em>a party!</em></h2>
         <p>A New Year invitation was recovered.</p>
-        <p>Sender &nbsp; 2027<br>Recipient &nbsp; You (unfortunately)</p>
-        <button id="open">Open invitation</button>
+        <dl class="readout">
+          <div><dt>Sender</dt><dd>2027</dd></div>
+          <div><dt>Recipient</dt><dd>You (unfortunately)</dd></div>
+        </dl>
+        <button class="primary" id="open">Open invitation <i class="next"></i></button>
         <button id="remind">Remind me in 2028</button>
         <p id="denied" role="status"></p>
       </div>
     </section>`)
   $('#remind').onclick = () => {
-    cancelAnimationFrame(frame)
     $('#denied').textContent = 'Request denied. 2028 is not currently supported.'
   }
   $('#open').onclick = authorize
-  timeline([[6300, authorize]])
 }
 
 function authorize() {
   enter('escape', `
     <section class="window">
-      <div class="bar">YOU // 2027 <i class="bars"></i></div>
+      <div class="bar">You / 2027 <i class="bars"></i></div>
       <div class="body">
-        <p class="error">ERROR // Content located on the other side of midnight.</p>
-        <h2>Escape 2026</h2>
+        <p class="error">Delivery error · Content located on the other side of midnight.</p>
+        <h2>Escape <em>2026</em></h2>
         ${story.escape.map(line => `<p>${line}</p>`).join('')}
         <div id="swipe" aria-hidden="true"><i></i><i></i><i></i></div>
-        <button class="primary">Tap to escape</button>
+        <button class="primary">Release the lock <i class="next"></i></button>
       </div>
     </section>`)
   const area = $('#swipe')
@@ -216,23 +203,26 @@ function portal() {
   if (scene !== 'escape') return
   chime(430)
   enter('portal', `
-    <div class="tunnel" aria-hidden="true">
-      ${Array.from({length:20}, (_, i) => `<i style="animation-delay:-${i * .078}s"></i>`).join('')}
-    </div>
-    <section class="exit" aria-live="polite">
-      <p>Authorization granted // 1707.BEER</p>
-      <h1 class="fracture" aria-label="2026"><span>2</span><span>0</span><span>2</span><span>6</span></h1>
-      <p>Exiting 2026...</p>
+    <section class="exit">
+      <div class="tunnel" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <p class="eyebrow">Departure authorised</p>
+      <h1>2026</h1>
+      <p>Last call for this timeline.</p>
+      <button class="primary" id="cross">Cross midnight <i class="next"></i></button>
     </section>`)
-  const arrival = () => {
-    $('.exit').innerHTML = '<p class="arrived">Destination</p><h1>2027</h1><p>Cultural baggage not transferred</p>'
+  $('#cross').onclick = () => {
     chime(820)
+    const panel = $('.exit')
+    panel.classList.add('arrived')
+    panel.querySelector('.eyebrow').textContent = 'Connection established'
+    panel.querySelector('h1').textContent = '2027'
+    panel.querySelector('h1 + p').textContent = 'Cultural baggage not transferred.'
+    $('#cross').outerHTML = '<button class="primary" id="collect">Collect invitation <i class="next"></i></button>'
+    $('#collect').onclick = invite
+    stage.focus({preventScroll:true})
   }
-  timeline(reduced.matches ? [[350, arrival], [1000, invite]] : [
-    [1450, arrival],
-    [2600, () => $('.exit p:last-child').textContent = 'Connection established'],
-    [3200, invite],
-  ])
 }
 
 function invite() {
@@ -247,7 +237,6 @@ skip.onclick = e => {
 }
 window.addEventListener('error', e => {
   if (e instanceof ErrorEvent && scene !== 'invite') {
-    cancelAnimationFrame(frame)
     skip.onclick = null
     skip.textContent = 'View invite'
     skip.hidden = false
@@ -257,11 +246,6 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && scene !== 'invite') invite()
 })
 $('#files').innerHTML = artifacts.map(([name, note]) => `<article><b>${name}</b><p>${note}</p></article>`).join('')
-for (let n = 0; n < 90; n++) {
-  const star = document.createElement('b')
-  star.style.cssText = `left:${Math.random()*100}%;top:${Math.random()*88}%;animation-delay:-${Math.random()*4}s;color:${['#9e91fc','#78ddff','#fff','#ec61dd'][n%4]}`
-  $('.stars').append(star)
-}
 let seen
 try { seen = sessionStorage.getItem('seenReveal') } catch {}
 if (seen) invite()

@@ -1,19 +1,12 @@
 import { createServer } from 'node:http'
-import { readFileSync, mkdirSync } from 'node:fs'
-import { DatabaseSync } from 'node:sqlite'
+import { readFileSync } from 'node:fs'
+import { createStore } from '../lib/postgres.js'
 import { handle } from '../lib/rsvp.js'
 import invite from '../api/invite.js'
 import './build.js'
 
-// Local development never touches the production guest list.
-mkdirSync('.local', {recursive:true})
-const db = new DatabaseSync('.local/replies.sqlite')
-db.exec('CREATE TABLE IF NOT EXISTS guests (id TEXT PRIMARY KEY, data TEXT)')
-const local = {
-  allow: () => true,
-  read: id => JSON.parse(db.prepare('SELECT data FROM guests WHERE id=?').get(id)?.data ?? 'null'),
-  save: (id, record) => db.prepare('INSERT OR REPLACE INTO guests VALUES (?, ?)').run(id, JSON.stringify(record)),
-}
+// Explicit opt-in for local writes, isolated from the deployed guest list.
+const local = createStore(process.env.DEV_DATABASE_URL, 'development')
 const types = {js:'text/javascript', css:'text/css', html:'text/html', svg:'image/svg+xml', webp:'image/webp', woff:'font/woff', ics:'text/calendar'}
 const origin = 'http://127.0.0.1:1707'
 createServer(async (req, res) => {

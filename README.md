@@ -1,16 +1,18 @@
 # 1707.BEER · Escape 2026
 
-An interactive New Year’s Eve invitation for Mumbai. A message from 2027 interrupts a fictional year deletion. Guests can skip to the invitation from every scene. The static site uses browser modules, a custom pixel font, locally served artwork and an optional Web Audio chime. No tracking scripts or runtime packages.
+An interactive New Year’s Eve invitation for Mumbai. A message from 2027 interrupts a fictional year deletion. Each scene waits for a guest action. Guests can page back through the five file jokes, swipe or tap to release the lock, cross midnight at their own pace, or skip to the invitation from any scene. The site uses locally served artwork, browser modules and optional sound. No tracking scripts.
 
 ## Deploy on Vercel
 
 1. Import this repo at the root using **Other** and Node.js 24. The included [vercel.json](vercel.json) builds the static files into `dist` and [api/rsvp.js](api/rsvp.js) runs as a [Vercel Function](https://vercel.com/docs/functions/runtimes/node-js).
 2. Set the event variables below under **Project Settings → Environment Variables** for Production. Use fictional values for Preview to avoid disclosing the real address on test deployments. Redeploy after changes.
-3. Connect an [Upstash Redis](https://upstash.com/docs/redis/features/restapi) database through Vercel Marketplace or set **UPSTASH_REDIS_REST_URL** and **UPSTASH_REDIS_REST_TOKEN** in the project's server environment. Use the read/write token. The KV_REST_API_URL and KV_REST_API_TOKEN pair also works. Configure Preview separately if needed. Never put secrets in the repo, public files or browser code.
-4. Deploy again after setting credentials. Add `1707.beer` under Domains and follow Vercel’s DNS instructions. Change `event.url` if hosting elsewhere.
-5. Smoke test on a preview with a test reply, reload and change the answer. Confirm one record in the preview bucket. In production, verify the host’s own RSVP before distributing the link.
+3. Connect **Neon Postgres** to the Vercel project. Use its pooled `DATABASE_URL` with TLS. If you have several databases or the integration uses a prefix, set `NEON_DATABASE_URL` to the intended Neon connection string. It takes precedence. Keep the URL server-side. Use a separate Neon branch for Preview where possible.
+4. Redeploy and configure the custom domain. On the first valid RSVP request the server creates the `nye_1707` schema and tables if missing. The database role needs permission to create those objects. There is no runtime Redis dependency.
+5. Submit and edit a test reply on Preview, then check the host list. The app separates preview, development and production rows. Even without database access the invite, directions and calendar remain available. A failed RSVP offers retry and contact guidance.
 
-The invitation, directions and calendar work without Redis. A missing database produces a retry message and host-contact instructions. Only a successful write confirms attendance.
+### Existing replies
+
+If the previous version already collected replies, run `npm ci` and set both the Neon URL and the old `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in ignored `.env.local` on the host computer. Run `npm run import:redis` after switching traffic to Neon. This one-time command reads the old production hash and inserts missing guests under the original edit keys. It skips existing Postgres replies and leaves Redis unchanged. It is safe to repeat. Set `VERCEL_ENV=preview` to import only the old preview data. Verify counts with `npm run guests` before removing old credentials. Skip the import for a fresh event.
 
 ## Event variables
 
@@ -27,18 +29,18 @@ The public JavaScript and static files contain no configured event values. The r
 
 ## Host guide
 
-- **Guest list** — Open the Upstash Data Browser and inspect the Redis hash `nye:2027:guests`. Preview uses `nye:2027:preview`. Alternatively set the REST variables in an ignored `.env.local` file and run `npm run guests` for JSON with totals and the current replies. Keep this output private. Remove guest data from Redis when no longer needed.
-- **Edits** — A random UUID in the guest’s local storage acts as their edit key. Only its SHA-256 digest is used as a Redis field. Each submission atomically replaces the same field with the latest display name, attendance, optional note and UTC update time. Anyone using that browser profile can see and edit that reply. A new browser, cleared storage or disabled storage can produce a second record. Guests should contact the host for cross-device corrections.
-- **Access** — This is an open invitation. Shared links and social tags omit the address. Anyone with the link can submit, without identity checks. There is no guest-list API. The function caps JSON size and rate-limits per hashed client IP for 60 seconds on Vercel. The identifier is never included in a share link.
+- **Guest list** — Open `nye_1707.rsvps` in Neon and filter by `environment`. For a private JSON report use `npm run guests` with the Neon URL in ignored `.env.local`. It reports production totals by default. Keep the output private.
+- **Edits** — A random UUID in the guest’s local storage acts as their edit key. Only its SHA-256 digest is used as the guest key in Postgres. Each submission atomically replaces the same field with the latest display name, attendance, optional note and UTC update time. Anyone using that browser profile can see and edit that reply. A new browser, cleared storage or disabled storage can produce a second record. Guests should contact the host for cross-device corrections.
+- **Access** — This is an open invitation. Shared links and social tags omit the address. Anyone with the link can submit, without identity checks. There is no guest-list API. The function caps JSON size and rate-limits per hashed client IP in 60-second windows. Expired rate-limit rows are pruned on subsequent requests. The identifier is never included in a share link.
 - **Party details** — The site displays the start in India Standard Time. End time is open. No dress code, plus-one field, deadline or tracking. Confirmed attendees can save a decorative PNG pass with their display name, city and time. It omits the street address and edit key. The calendar uses UTC for the same instant. Directions use the supplied address as a Google Maps search.
 
 ## Development and verification
 
-Use Node 24. No npm install is necessary.
+Use Node 24 and run `npm ci`.
 
-- `npm run dev` runs a local-only server at http://127.0.0.1:1707 with SQLite under ignored `.local/`. It loads fictional data from [.env.example](.env.example) with optional overrides in ignored `.env.local`. Restart to rebuild after edits. The Vercel function never uses this development database.
+- `npm run dev` runs a local-only server at http://127.0.0.1:1707 using `DEV_DATABASE_URL` for local RSVP writes. Set it to a development Postgres connection. If omitted, RSVP returns an error without connecting to production. It loads fictional data from [.env.example](.env.example) with optional overrides in ignored `.env.local`. Restart to rebuild after edits. The Vercel function never uses this development database.
 - `npm run build` copies only public assets and validates runtime event settings for production.
-- `npm test` checks validation, privacy, edits, failure handling, the Redis protocol with mocked HTTP responses, maps and calendar.
+- `npm test` checks validation, privacy, edits, failure handling, maps and calendar. Set `TEST_DATABASE_URL` to a disposable PostgreSQL database for the database integration test. CI uses a temporary PostgreSQL 17 service for this test and Chrome.
 - With the demo values and dev server running, install Python Playwright and Chrome and run `python tests/browser.py` to exercise layouts, story, motion preferences, swipe, keyboard activation, offline retry and RSVP edits. Screenshots are written to `test-results/`.
 
 ## Editorial and assets
@@ -47,4 +49,4 @@ The 12 artifacts in [public/content.js](public/content.js) reference memes circu
 
 - [Google India’s Year in Search](https://trends.withgoogle.com/year-in-search/2026/in/), [India Today](https://www.indiatoday.in/trending-news/story/what-were-indias-biggest-meme-obsessions-in-2026-googles-top-10-list-has-the-answer-3057526-2026-12-09) and [Hindustan Times](https://www.hindustantimes.com/trending/top-5-memes-in-india-in-2026-santy-sharma-iphone-joke-varun-dhawans-grins-67-and-more-101796896769591.html) informed the penguin, asymmetric smile, Santy Sharma iPhone, Jaldi the Late, Ravi Kishan and 6–7 references.
 - The host’s FSD supplied the reset, Punch, Fruit Love Island, Jimothy, Jupiter and Pord prompts. The diagnostic jokes are original. No meme clips or celebrity images are hosted.
-- Original pixel lettering, SVG sprites, generated Mumbai nightscape and a subset of DM Mono under the [SIL Open Font License](public/OFL.txt).
+- Generated clockwork harbour and sealed dispatch artwork, an original SVG hourglass and locally hosted subsets of [DM Mono](public/OFL.txt) and [Cormorant Garamond](public/OFL-Cormorant.txt) under the SIL Open Font License.
