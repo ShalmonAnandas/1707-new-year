@@ -57,6 +57,25 @@ with sync_playwright() as pw:
     assert "123 Example Street" in p.inner_text("main")
     p.close()
 
+    # A shortened Directions link and the resolved pin can have different formats.
+    p = fresh(browser)
+    shared = "https://maps.app.goo.gl/DemoLink"
+    def shared_invite(route):
+        details = route.fetch().json()
+        route.fulfill(json={**details, "maps": shared, "pin": {"q": "12.25,34.75"}})
+
+    p.route("**/api/invite*", shared_invite)
+    p.route("https://www.google.com/maps**", lambda route: route.fulfill(status=200, body="Test map"))
+    p.tap("#skip")
+    p.wait_for_selector("#directions")
+    assert p.get_attribute("#directions", "href") == shared
+    p.click('a[href="/whos-coming"]')
+    p.wait_for_selector("iframe")
+    assert p.get_attribute("#directions", "href") == shared
+    assert "q=12.25%2C34.75" in p.get_attribute("iframe", "src")
+    assert not p.is_visible("#map-note")
+    p.close()
+
     for index, phrase in enumerate(["classified", "qualified", "digitally signed"]):
         p = fresh(browser, motion="no-preference" if index == 2 else "reduce")
         # Long pauses must not replace replies or files.
