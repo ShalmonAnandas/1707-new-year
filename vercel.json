@@ -4,6 +4,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
+    {"source":"/whos-coming", "destination":"/guests.html"},
     {"source":"/invite.html", "destination":"/api/invite?format=html"},
     {"source":"/party.ics", "destination":"/api/invite?format=calendar"}
   ],
@@ -13,7 +14,7 @@
       {"key":"X-Robots-Tag", "value":"noindex, nofollow"},
       {"key":"Referrer-Policy", "value":"no-referrer"},
       {"key":"X-Content-Type-Options", "value":"nosniff"},
-      {"key":"Content-Security-Policy", "value":"default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"}
+      {"key":"Content-Security-Policy", "value":"default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; frame-src https://www.google.com/maps; form-action 'self'"}
     ]
   }]
 }

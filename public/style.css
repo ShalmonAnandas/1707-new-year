@@ -86,10 +86,10 @@ canvas{width:100%;height:100%;position:absolute;inset:0}
 .bar b{font-weight:400;color:var(--amber)}
 h1,h2,p,dl{margin:0}
 h1,h2{
-  font-weight:400;text-transform:uppercase;letter-spacing:-.055em;line-height:1.06;
+  font-weight:400;text-transform:uppercase;letter-spacing:-.045em;line-height:1.06;
   margin: .55em 0;color:var(--text);-webkit-text-stroke:.028em;
 }
-h1{font-size:clamp(38px,5.55vw,88px)}
+h1{font-size:clamp(38px,5.25vw,74px)}
 h2{font-size:clamp(32px,3.9vw,62px)}
 em{font-style:normal;color:var(--amber)}
 .cursor{
@@ -124,6 +124,7 @@ button:active{transform:translateY(1px)}
 .danger h2{font-size:clamp(21px,2.1vw,32px)}
 .mail{margin:0 0 18px}
 .mail p{margin-top:10px}
+.mail p,.danger p,article p{white-space:pre-line}
 #logs:has(+.mail:not([hidden])){min-height:0;margin-bottom:18px}
 .danger .bar b,.danger h2,.error,[role=alert],#reason{color:var(--fault)}
 .meter,.file-actions{display:flex;gap:14px;align-items:center}
@@ -175,9 +176,9 @@ input,textarea{
 .confirmed button{margin-top:14px}
 .confirmed small{display:block}
 .actions,.tools{justify-content:space-between;align-items:center;margin-top:12px}
-.actions a,.actions button,.tools button{font-size:14px;color:var(--mint);text-decoration:underline;text-underline-offset:4px}
+.actions a,.actions button,.tools :is(a,button){font-size:14px;color:var(--mint);text-decoration:underline;text-underline-offset:4px}
 .tools{border-top:1px solid var(--rule);margin-top:22px}
-.tools button{color:var(--muted)}
+.tools :is(a,button){color:var(--muted)}
 .signature{font-size:11px;text-transform:uppercase}
 main:has(>.ticket.body){margin:auto;width:min(92%,640px)}
 .ticket.body p{margin:14px 0}
@@ -229,7 +230,7 @@ article b{color:var(--amber)}
   .primary{width:100%;margin-top:24px}
   #resolve{width:auto}
   .actions,.tools{gap:3px}
-  .actions a,.actions button,.tools button{font-size:12px}
+  .actions a,.actions button,.tools :is(a,button){font-size:12px}
   .receipt,.host,.tagline span{font-size:13px}
   .details>div{grid-template-columns:4.5em 1fr}
   .responses button{font-size:14px}
@@ -243,7 +244,7 @@ article b{color:var(--amber)}
   .bar{padding-bottom:6px}
   .primary{margin-top:16px}
   .boot h1{font-size:34px;margin-block:12px}
-  .actions a,.actions button,.tools button{font-size:11px}
+  .actions a,.actions button,.tools :is(a,button){font-size:11px}
   #logs{min-height:11.5em}
 }
 @media(orientation:landscape) and (max-height:480px){
@@ -253,4 +254,23 @@ article b{color:var(--amber)}
   .boot button{margin-top:14px;min-height:44px}
   [data-scene=boot] .workspace{display:grid;grid-template-columns:51% 45%;width:93%;max-width:900px;justify-content:space-between}
   aside{height:62svh;margin:0;order:1}
+}
+
+/* Public manifest */
+.manifest header{justify-content:space-between}
+.manifest .workspace{align-items:start;flex:0 1 auto;margin-block:0}
+.manifest section{width:100%;max-width:none}
+.manifest h1{font-size:clamp(30px,4.5vw,70px);white-space:nowrap}
+.updates{display:flex;align-items:center;gap:1em;justify-content:space-between;color:var(--muted);font-size:14px}
+#refresh,#retry,.location a{color:var(--amber);text-decoration:underline;text-underline-offset:4px}
+#guests{margin:10px 0 0;padding:0;list-style:none;counter-reset:guest}
+#guests li{display:flex;align-items:baseline;gap:16px;border-top:1px dashed var(--rule);padding:12px 0;counter-increment:guest;overflow-wrap:anywhere}
+#guests li::before{content:counter(guest,decimal-leading-zero);font-size:14px;color:var(--mint)}
+.location .bar{padding:0 0 1px}
+.location p{margin:16px 0}
+.location iframe{width:100%;height:clamp(265px,42vh,490px);border:1px solid var(--rule);color-scheme:light}
+@media(max-width:740px){
+  .manifest .workspace{gap:32px;margin-inline:auto}
+  .manifest h1{font-size:min(10vw,48px)}
+  .manifest header{letter-spacing:.04em}
 }

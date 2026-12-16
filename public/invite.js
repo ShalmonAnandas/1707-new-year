@@ -61,7 +61,7 @@ export function showInvite(stage, replay, archive) {
         <p id="share-status" role="status"></p>
         <p class="host">Host contact • <span>Reply in the chat that sent you this invite.</span></p>
       </div>
-      <div class="tools"><button id="archive">File archive</button><button id="replay">Reboot relay</button></div>
+      <div class="tools"><a href="/whos-coming">Who’s coming? ↗</a><button id="archive">File archive</button><button id="replay">Reboot relay</button></div>
       <p class="signature">1707.BEER — Responsibly irresponsible since 2026</p>
     </section>`
   const $ = s => stage.querySelector(s)
@@ -141,7 +141,7 @@ export function showInvite(stage, replay, archive) {
       <form hidden id="rsvp">
         <label>Display name<input required name="name" autocomplete="given-name" maxlength="60" pattern=".*\\S.*"></label>
         <label>Note to host (optional)<textarea name="note" rows="2" maxlength="240"></textarea></label>
-        <small>Only the host sees your reply. Edit it here on this browser.</small>
+        <small>If you’re coming, your display name appears on the public guest list. Only the host sees your note. Edit your RSVP in this browser.</small>
         <button class="primary" type="submit">Send RSVP</button>
         <p role="alert"></p>
       </form>`

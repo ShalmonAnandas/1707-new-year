@@ -4,29 +4,33 @@ export const event = {
   timezone: 'Asia/Kolkata',
 }
 
+// Each reference has one home in the story. The archive reuses the same lines.
+const late = 'Jaldi, the late! You said “bas 5 min” in 2026. It’s 2027 here.'
+const grout = 'There’s a gap in the timeline.\nSuggested fix: Grout bhar denge.'
+const sixSeven = 'WHY IS IT ALWAYS 67'
+const gta = 'We got a New Year plan before GTA 6.\nWait. GTA 6 is out.\nWe got GTA 6 before you guys picked a plan.'
+const jensen = 'Jensen Huang left NVIDIA and came back before you left the house.'
+
+export const files = [
+  ['VARUN_DHAWAN.PNG', 'Face ID 50% complete. Waiting for the other half to smile.', 'Accept half a smile'],
+  ['SANTY_IPHONE.EMI', '₹3 lakh device detected. Balance insufficient for auto home.', 'Waive the EMI'],
+  ['PUNCH.MONKEY', 'Emotional support plushie granted automatic clearance.', 'Clear the plushie'],
+  ['SAIF_ALI_KHAN.GHEE', 'Asked Saif to bring something for the party. Two years’ supply of Gowardhan ghee is now en route.', 'Cancel the butter'],
+  ['RAVI_KISHAN.DLL', 'Money follows my brother. Splitwise follows me.', 'Settle later'],
+]
+
+export const artifacts = [
+  ['JALDI_THE_LATE.SYS', late], ['GROUT.PATCH', grout], ...files,
+  ['67.DAT', sixSeven], ['BEFORE_GTA_6.LOG', gta], ['JENSEN_HUANG.GPU', jensen],
+]
+
 export const story = {
-  greeting: ['Hello? Can you read this?', 'Good. The calendar has been compromised.', 'They’re deleting 2026.'],
+  greeting: ['Hello? Can you read this?', late, 'They’re deleting 2026.'],
   replies: [
     ['who is they', 'Administrative details are classified.'],
     ['seems reasonable', 'Finally. A qualified candidate.'],
     ['source?', 'trust me bro.pdf — digitally signed.'],
   ],
   warning: ['We’ve recovered an extraction coordinate.', 'Do NOT close this tab. Or do. We have a fallback.'],
-  escape: ['Your extraction window is open.', 'Leave the brainrot behind.'],
+  grout, sixSeven, gta, jensen,
 }
-
-// The labels refer to circulation, not dates of origin. See the editorial notes in README.
-export const artifacts = [
-  ['NIHILIST_PENGUIN.GPS', 'Route to extraction point recalculated. Subject still walking towards the mountains.', 'Let him walk'],
-  ['VARUN_SMILE.PNG', 'Face ID 50% complete. Waiting for the other half to smile.', 'Accept half a smile'],
-  ['SANTY_IPHONE.EMI', '₹3 lakh device detected. Balance insufficient for auto home.', 'Waive the EMI'],
-  ['JALDI_THE_LATE.SYS', 'Guest left five minutes ago. Guest is still in the shower.', 'Start without him'],
-  ['GREAT_MEME_RESET.BAT', 'Rollback failed. Restored 2016 and all your old captions.', 'Keep the captions'],
-  ['PUNCH.MONKEY', 'Emotional support plushie granted automatic clearance.', 'Clear the plushie'],
-  ['FRUIT_LOVE_ISLAND.AI', 'Couple removed. Both fruit are seeing other produce.', 'Split the couple'],
-  ['67.DAT', 'Number successfully deleted 6 or 7 times.', 'Try a seventh time'],
-  ['JIMOTHY.EXE', 'Cannot terminate process. Too round.', 'Roll him aside'],
-  ['RAVI_KISHAN.DLL', 'Money follows my brother. Splitwise follows me.', 'Settle later'],
-  ['JUPITER_2011.LOG', 'Incident confirmed by zero planets.', 'Close the case'],
-  ['PORD.TEMP', 'Neither hot nor cold. Thermostat has resigned.', 'Reset thermostat'],
-]

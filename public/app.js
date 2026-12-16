@@ -1,4 +1,4 @@
-import { artifacts, story } from './content.js'
+import { artifacts, files, story } from './content.js'
 import { showInvite } from './invite.js'
 import { createField } from './field.js'
 
@@ -91,7 +91,7 @@ function chat() {
         <div class="danger">
           <div class="bar"><span>Auto diagnostic / 1231</span><b>Critical</b></div>
           <h2>Year integrity check failed</h2>
-          <p>The Great Meme Reset did not reset anything.</p>
+          <p>${story.grout}</p>
           <button class="primary">Review the damage</button>
         </div>`
       $('.danger button').onclick = purge
@@ -101,12 +101,14 @@ function chat() {
   })
 }
 
-// Shuffle once per page, keeping at least two local references in each run.
-function sample(items, n) {
-  const pool = items.slice()
-  return Array.from({length:n}, () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0])
+// Shuffle the five files once so backtracking always returns to the same joke.
+const queue = files.slice()
+for (let i = queue.length - 1; i > 0; i--) {
+  const j = Math.floor(Math.random() * (i+1))
+  const swap = queue[i]
+  queue[i] = queue[j]
+  queue[j] = swap
 }
-const queue = [...sample(artifacts.slice(0,4), 2), ...sample(artifacts.slice(4), 3)]
 
 function purge() {
   enter('purge', 'Awaiting input', `
@@ -119,7 +121,7 @@ function purge() {
       </div>
       <div class="mail" hidden>
         <div class="bar">Recovered mail <b>1 unread</b></div>
-        <p>You’ve got a party! <em>// NYE_1707.inv</em></p>
+        <p>${story.gta}</p>
       </div>
       <div class="file-actions">
         <button id="previous" aria-label="Previous file">←</button>
@@ -143,7 +145,7 @@ function purge() {
     $('#logs b').textContent = file
     $('#logs p').textContent = joke
     $('#reason').textContent = last ? 'Shutdown blocked by an invitation.' :
-      percent === 67 ? 'WHY IS IT ALWAYS 67' : ''
+      percent === 67 ? story.sixSeven : ''
     $('#previous').disabled = index === 0
     $('.mail').hidden = $('#remind').hidden = !last
     $('#denied').textContent = ''
@@ -168,7 +170,7 @@ function authorize() {
       <div class="bar">Transfer / 2026 → 2027</div>
       <p class="error">File located on the other side of midnight.</p>
       <h2>Escape 2026</h2>
-      ${story.escape.map(line => `<p>${line}</p>`).join('')}
+      <p>${story.jensen}</p>
       <button id="swipe" class="primary"><span>Swipe up or tap to launch</span></button>
     </section>`)
   const area = $('#swipe')
@@ -236,5 +238,5 @@ document.addEventListener('keydown', e => {
 $('#files').innerHTML = artifacts.map(([name, note]) => `<article><b>${name}</b><p>${note}</p></article>`).join('')
 let seen
 try { seen = sessionStorage.getItem('seenReveal') } catch {}
-if (seen) invite()
+if (seen || location.hash === '#invite') invite()
 else start()

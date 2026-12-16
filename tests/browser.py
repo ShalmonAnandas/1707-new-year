@@ -37,7 +37,7 @@ with sync_playwright() as pw:
         p.reload()
         p.wait_for_selector(".ticket")
         p.click("#archive")
-        assert p.locator("article").count() == 12
+        assert p.locator("article").count() == 10
         p.keyboard.press("Escape")
         p.click("#replay")
         p.wait_for_selector("#accept")
@@ -72,7 +72,7 @@ with sync_playwright() as pw:
             p.wait_for_selector(".ticket")
             p.close()
             continue
-        assert "Year integrity" in p.inner_text(".danger")
+        assert "Grout bhar denge" in p.text_content(".danger")
         screenshot(p, f"incident-{index}")
         p.tap(".danger button")
         for step, percent in enumerate([6, 34, 67, 84, 99]):
@@ -89,6 +89,7 @@ with sync_playwright() as pw:
             if step < 4:
                 p.tap("#resolve")
         assert p.is_visible(".mail")
+        assert "GTA 6 is out" in p.text_content(".mail")
         p.tap("#remind")
         assert "2028" in p.inner_text("#denied")
         screenshot(p, f"post-{index}")
@@ -139,6 +140,7 @@ with sync_playwright() as pw:
     p.tap("#skip")
     p.tap(".responses button:first-child")
     p.fill('input[name=name]', 'Test guest')
+    p.fill('textarea', 'Private message')
     p.route("**/api/rsvp", lambda route: route.abort())
     p.tap("#rsvp button")
     p.wait_for_selector("#rsvp [role=alert]:not(:empty)")
@@ -151,7 +153,22 @@ with sync_playwright() as pw:
         p.click("#pass")
     assert result.value.suggested_filename == "1707-pass.png"
     result.value.save_as("test-results/pass.png")
-    p.reload()
+    assert p.request.get(origin + "/api/guests").json() == {"names": ["Test guest"]}
+    # Keep demo addresses off third-party services. Verify the actual embed URL.
+    p.route("https://www.google.com/maps**", lambda route: route.fulfill(
+        status=200, content_type="text/html", body="Test map"))
+    p.click('a[href="/whos-coming"]')
+    p.wait_for_selector("#guests li")
+    assert p.inner_text("#guests li") == "Test guest"
+    assert "Private message" not in p.inner_text("body")
+    p.wait_for_selector("iframe")
+    assert p.evaluate("""() => {
+      const pin = new URL(document.querySelector("iframe").src).searchParams
+      return pin.get("output") === "embed" && pin.get("q") ===
+        new URL(document.querySelector("#directions").href).searchParams.get("query")
+    }""")
+    screenshot(p, "guest-list")
+    p.click('a[href="/#invite"]')
     p.click("#edit")
     p.click(".responses button:last-child")
     p.click("#rsvp button")
@@ -160,5 +177,11 @@ with sync_playwright() as pw:
     p.reload()
     p.wait_for_selector(".confirmed")
     assert "Exemption" in p.text_content(".confirmed")
+    assert p.request.get(origin + "/api/guests").json() == {"names": []}
+    p.goto(origin + "/whos-coming")
+    p.wait_for_selector('#count:text("0 confirmed")')
+    p.route("**/api/guests", lambda route: route.abort())
+    p.click("#refresh")
+    p.wait_for_selector('#message:text("Couldn’t refresh")')
     assert not errors, errors
     browser.close()
