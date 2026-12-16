@@ -110,12 +110,12 @@ function chat() {
 function incident() {
   chime(169)
   enter('incident', `
-    <section class="window danger" role="alertdialog" aria-labelledby="issue">
+    <section class="window danger" role="alertdialog" aria-labelledby="issue" aria-describedby="cause">
       <div class="bar"><span>Incident #2026-1231</span><b>Critical</b></div>
       <div class="body">
         <div class="warning" aria-hidden="true">!</div>
         <h2 id="issue">Year integrity<br>check failed</h2>
-        <p>The Great Meme Reset did not reset anything.</p>
+        <p id="cause">The Great Meme Reset did not reset anything.</p>
         <button class="primary">Acknowledge incident</button>
       </div>
     </section>`)
@@ -221,7 +221,7 @@ function portal() {
     </div>
     <section class="exit" aria-live="polite">
       <p>Authorization granted // 1707.BEER</p>
-      <h1>2026</h1>
+      <h1 class="fracture" aria-label="2026"><span>2</span><span>0</span><span>2</span><span>6</span></h1>
       <p>Exiting 2026...</p>
     </section>`)
   const arrival = () => {
@@ -245,6 +245,14 @@ skip.onclick = e => {
   e.preventDefault()
   invite()
 }
+window.addEventListener('error', e => {
+  if (e instanceof ErrorEvent && scene !== 'invite') {
+    cancelAnimationFrame(frame)
+    skip.onclick = null
+    skip.textContent = 'View invite'
+    skip.hidden = false
+  }
+})
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && scene !== 'invite') invite()
 })

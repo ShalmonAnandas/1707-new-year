@@ -11,7 +11,8 @@
   <meta property="og:description" content="1707.BEER // Temporal Migration Authority. Priority unreasonably high.">
   <link rel="icon" href="/mug.svg">
   <link rel="preload" href="/terminal.woff" as="font" type="font/woff" crossorigin>
-  <link rel="preload" href="/bay.webp" as="image">
+  <link rel="preload" href="/bay.webp" as="image" media="(orientation:landscape)">
+  <link rel="preload" href="/portrait.webp" as="image" media="(orientation:portrait)">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
 </head>
@@ -32,7 +33,7 @@
     </nav>
   </header>
   <main tabindex="-1">
-    <section class="boot">
+    <section class="boot" aria-label="1707 Temporal Migration Authority">
       <div class="signal" aria-hidden="true">
         <div class="wave"></div>
         <img src="/mail.svg" alt="">

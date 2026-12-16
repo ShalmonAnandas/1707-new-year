@@ -4,3 +4,4 @@ node_modules/
 dist/
 .local/
 test-results/
+__pycache__/

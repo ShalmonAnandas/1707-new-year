@@ -76,11 +76,25 @@ export function showInvite(stage, replay, archive) {
       <div class="confirmed" role="status">
         <h2>${record.attending ? 'Clearance confirmed' : 'Exemption approved'}</h2>
         <p></p>
-        <button class="secondary">Edit RSVP</button>
+        ${record.attending ? '<button id="pass" class="secondary">Save pass</button>' : ''}
+        <button id="edit" class="secondary">Edit RSVP</button>
+        <small role="alert"></small>
       </div>`
     reply.querySelector('p').textContent = record.name + (record.attending
       ? ' // See you at the extraction point.' : ' // We will miss you.')
-    reply.querySelector('button').onclick = () => choices(true)
+    $('#edit').onclick = () => choices(true)
+    if (record.attending) {
+      const save = $('#pass')
+      save.onclick = async () => {
+        save.disabled = true
+        try {
+          const {downloadPass} = await import('./pass.js')
+          await downloadPass(record.name)
+        } catch {
+          reply.querySelector('small').textContent = 'Could not download pass. Your RSVP is saved.'
+        } finally { save.disabled = false }
+      }
+    }
   }
 
   function choices(edit = false) {

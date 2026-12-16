@@ -57,7 +57,7 @@ main{flex:1;display:grid;place-items:center;outline:0;padding:20px 16px;grid-tem
 .signal i:nth-of-type(6){right:6%;top:64%;width:2.4%;animation-delay:-1s}
 .wave,.wave:after{position:absolute;height:4px;left:4%;width:20%;background:linear-gradient(90deg,transparent,#47ccff);box-shadow:1.3em -13px #7c76ff77,-1.5em 12px #855dff55;transform:scaleX(.7)}
 .wave:after{content:'';left:514%;width:100%;transform:scaleX(-1)}
-h1{font:clamp(12px,min(9.6vw,9svh,7vw),116px)/1.09 var(--pixel);text-transform:uppercase;text-shadow:0 .064em #9785da,0 .125em #372277,0 0 .4em #7f6aff55}
+h1{font:clamp(12px,min(9svh,7vw),116px)/1.09 var(--pixel);text-transform:uppercase;text-shadow:0 .064em #9785da,0 .125em #372277,0 0 .4em #7f6aff55}
 h1 span{text-shadow:0 .064em #13ad9c,0 .125em #124075,0 0 .45em #26ffcb48}
 .readout{display:grid;gap:5px;width:max-content;margin:clamp(24px,4.5svh,52px) auto clamp(26px,4.5svh,52px);font-size:clamp(13px,1.24vw,19px);text-transform:uppercase;color:#c1c1dc;letter-spacing:.035em}
 .readout div{display:flex;gap:1em}
@@ -77,7 +77,7 @@ footer span:nth-child(2){position:absolute;left:50%;transform:translateX(-50%)}
 @keyframes blink{50%{opacity:.3}}
 @keyframes float{50%{transform:translateY(-8%)}}
 @media(max-aspect-ratio:1/1){
-  .night{background-size:100% 100%,150% 100%}
+  .night{background-image:linear-gradient(#020216a6,transparent 17% 88%,#030319e6 100%),url(portrait.webp)}
   h1{font-size:9.5vw}
   .signal{height:min(31vw,17svh)}
   .readout{font-size:clamp(13px,3.7vw,18px)}
@@ -93,7 +93,10 @@ footer span:nth-child(2){position:absolute;left:50%;transform:translateX(-50%)}
   footer span:nth-child(2){position:static;transform:none}
 }
 @media(max-width:370px){
-  .brand{font-size:14px}
+  .brand{font-size:13px}
+  .responses button{font-size:13px}
+  .party-name{font-size:13px}
+  header{--pad:10px}
   #skip{font-size:11px}
   #skip i{display:none}
   .readout{font-size:12px}
@@ -201,6 +204,7 @@ textarea{resize:vertical}
 @media(max-width:420px){
   .details>div{grid-template-columns:54px 1fr}
   .actions,.tools{font-size:12px}
+  .tagline span{white-space:nowrap}
   .body{padding:16px}
   .bar{font-size:12px;padding-inline:10px}
   #logs{font-size:12px}
@@ -219,3 +223,23 @@ textarea{resize:vertical}
   .exit h1{animation:appear .28s!important}
   @keyframes appear{from{opacity:0}}
 }
+
+body:not([data-scene=invite]) header{position:sticky;top:0;background:linear-gradient(#030319ad,transparent)}
+.responses{align-items:stretch}
+@media(max-width:350px){
+  .actions,.tools{font-size:11px}
+  .signature{letter-spacing:0}
+  .tools button{width:100%}
+}
+@media(max-height:680px){
+  #logs{min-height:210px}
+  #logs div:not(:last-child) p{display:none}
+  .body>.primary{margin-top:14px}
+  #swipe{height:108px}
+}
+.confirmed small{display:block}
+.confirmed button{margin:4px 2px}
+.fracture span{display:inline-block;animation:split .42s .98s ease-in forwards}
+.fracture span:nth-child(odd){--dy:-55%;--turn:-20deg}
+.fracture span:nth-child(even){--dy:55%;--turn:20deg;color:#ff6087}
+@keyframes split{to{transform:translateY(var(--dy)) rotate(var(--turn));opacity:0}}

@@ -72,6 +72,26 @@ with sync_playwright() as pw:
             p.mouse.move(area["x"] + 60, area["y"] + 10, steps=6)
             p.mouse.up()
         p.wait_for_selector(".exit")
+        if index == 2:
+            p.wait_for_timeout(800)
+            screenshot(p, "portal")
+        p.wait_for_selector(".ticket")
+        p.close()
+
+    # Each auto-advancing scene must remain independently skippable.
+    for selector in [".danger", "#logs", "#open", "#swipe", ".exit"]:
+        p = fresh(browser, 320, 568)
+        p.tap("#accept")
+        p.tap(".choices button:first-child")
+        p.tap(".choices button")
+        if selector != ".danger":
+            p.tap(".danger button")
+        if selector in ("#swipe", ".exit"):
+            p.tap("#open")
+        if selector == ".exit":
+            p.tap(".window button")
+        p.wait_for_selector(selector)
+        p.tap("#skip")
         p.wait_for_selector(".ticket")
         p.close()
 
@@ -87,8 +107,12 @@ with sync_playwright() as pw:
     p.tap("#rsvp button")
     p.wait_for_selector(".confirmed")
     assert "Clearance" in p.text_content(".confirmed")
+    with p.expect_download() as result:
+        p.click("#pass")
+    assert result.value.suggested_filename == "1707-pass.png"
+    result.value.save_as("test-results/pass.png")
     p.reload()
-    p.click(".confirmed button")
+    p.click("#edit")
     p.click(".responses button:last-child")
     p.click("#rsvp button")
     p.wait_for_selector(".confirmed")
