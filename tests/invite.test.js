@@ -32,7 +32,7 @@ test('identical submissions and edits use one opaque field', async () => {
   assert.equal((await other.json()).record, null)
 })
 
-test('no public list, invalid inputs rejected, rate limits and storage errors fail closed', async () => {
+test('RSVP endpoint rejects list requests and invalid inputs, rate limits and storage errors fail closed', async () => {
   assert.equal((await handle(new Request('https://1707.beer/api/rsvp'), {})).status, 405)
   for (const patch of [{name:' '},{attending:'yes'},{name:'a'.repeat(61)},{note:'x'.repeat(241)}]) {
     assert.equal((await post({...valid,...patch}, {})).status, 422)

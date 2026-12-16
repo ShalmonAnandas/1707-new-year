@@ -126,6 +126,12 @@ with sync_playwright() as pw:
             p.tap("#swipe")
         p.wait_for_selector(selector)
         screenshot(p, "small-" + selector[1:])
+        if selector in (".danger", ".mail"):
+            assert p.locator("main .primary").evaluate("""command => {
+                const box = command.getBoundingClientRect()
+                return box.bottom <= innerHeight &&
+                  box.bottom <= document.querySelector("footer").getBoundingClientRect().top
+            }"""), selector
         if selector == "#fast":
             p.click("#fast")
             p.wait_for_selector(".ticket")
