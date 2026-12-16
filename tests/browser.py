@@ -59,10 +59,13 @@ with sync_playwright() as pw:
 
     for index, phrase in enumerate(["classified", "qualified", "digitally signed"]):
         p = fresh(browser, motion="no-preference" if index == 2 else "reduce")
+        # Advancing the clock must never turn the page, even far past the old delays.
+        p.clock.install()
         p.tap("#accept")
         if index == 0:
             screenshot(p, "messenger")
         p.locator(".choices button").nth(index).tap()
+        p.clock.fast_forward(30000)
         assert phrase in p.inner_text("#thread")
         if index == 0:
             p.tap("#skip")
@@ -70,11 +73,25 @@ with sync_playwright() as pw:
             p.close()
             continue
         p.tap(".choices button")
+        p.clock.fast_forward(30000)
+        screenshot(p, f"incident-{index}")
         p.tap(".danger button")
-        p.get_by_text("WHY IS IT ALWAYS 67").wait_for()
-        screenshot(p, f"purge-{index}")
+        for step, percent in enumerate([6, 34, 67, 84, 99]):
+            p.clock.fast_forward(30000)
+            assert p.inner_text("output") == f"{percent}%"
+            if step == 2:
+                assert "WHY IS IT ALWAYS 67" in p.inner_text("#reason")
+                original = p.inner_text("#logs")
+                p.tap("#previous")
+                assert p.inner_text("output") == "34%"
+                p.tap("#resolve")
+                assert p.inner_text("#logs") == original
+                screenshot(p, f"purge-{index}")
+            p.tap("#resolve")
+        p.clock.fast_forward(30000)
         p.tap("#remind")
         assert "2028" in p.inner_text("#denied")
+        screenshot(p, f"post-{index}")
         p.tap("#open")
         p.wait_for_selector("#swipe")
         if index == 1:
@@ -86,26 +103,34 @@ with sync_playwright() as pw:
             p.mouse.down()
             p.mouse.move(area["x"] + 60, area["y"] + 10, steps=6)
             p.mouse.up()
-        p.wait_for_selector(".exit")
-        if index == 2:
-            p.wait_for_timeout(800)
-            screenshot(p, "portal")
+        p.clock.fast_forward(30000)
+        assert p.inner_text(".exit h1") == "2026"
+        p.tap("#cross")
+        p.clock.fast_forward(30000)
+        assert p.inner_text(".exit h1") == "2027"
+        screenshot(p, f"arrival-{index}")
+        p.tap("#collect")
         p.wait_for_selector(".ticket")
         p.close()
 
-    # Each auto-advancing scene must remain independently skippable.
-    for selector in [".danger", "#logs", "#open", "#swipe", ".exit"]:
+    for selector in [".danger", "#logs", "#open", "#swipe", "#cross", "#collect"]:
         p = fresh(browser, 320, 568)
         p.tap("#accept")
         p.tap(".choices button:first-child")
         p.tap(".choices button")
         if selector != ".danger":
             p.tap(".danger button")
-        if selector in ("#swipe", ".exit"):
+        if selector not in (".danger", "#logs"):
+            for _ in range(5):
+                p.tap("#resolve")
+        if selector in ("#swipe", "#cross", "#collect"):
             p.tap("#open")
-        if selector == ".exit":
+        if selector in ("#cross", "#collect"):
             p.tap(".window button")
+        if selector == "#collect":
+            p.tap("#cross")
         p.wait_for_selector(selector)
+        screenshot(p, "small-" + selector[1:])
         p.tap("#skip")
         p.wait_for_selector(".ticket")
         p.close()

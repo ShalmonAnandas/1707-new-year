@@ -1,5 +1,10 @@
-import { command, bucket } from '../lib/redis.js'
+import { store } from '../lib/postgres.js'
 
-const guests = (await command('HVALS', bucket)).map(value => JSON.parse(value))
-const yes = guests.filter(guest => guest.attending).length
-console.log(JSON.stringify({yes, no:guests.length-yes, guests}, null, 2))
+try {
+  const guests = await store.list()
+  const yes = guests.filter(guest => guest.attending).length
+  console.log(JSON.stringify({yes, no:guests.length-yes, guests}, null, 2))
+} catch {
+  console.error('Cannot read guest list. Check the Neon connection and permissions.')
+  process.exitCode = 1
+} finally { await store.close() }
