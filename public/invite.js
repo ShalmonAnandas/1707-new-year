@@ -1,5 +1,4 @@
 import { event } from './content.js'
-import { date, time, maps } from './details.js'
 
 const key = '1707.guest.v1'
 let guestId
@@ -46,19 +45,21 @@ export function showInvite(stage, replay, archive) {
         <p class="eyebrow">You made it to 2027</p>
         <h1>You've got<br><span>a party!</span></h1>
         <p class="party-name">${event.name}</p>
-        <div class="details">
-          <div><b>When</b><div>${date}<br>${time} onwards</div></div>
-          <div><b>Where</b><div>${event.venue}<br>${event.address}</div></div>
+        <div class="details" aria-live="polite">
+          <p id="loading-details">Loading party details…</p>
+          <button class="secondary" id="retry-details" hidden>Retry details</button>
+          <div hidden><b>When</b><div id="when"></div></div>
+          <div hidden><b>Where</b><div id="where"></div></div>
         </div>
         <p class="tagline">Your presence is mandatory. <span>(Legally, no.)</span></p>
         <div id="reply"></div>
         <div class="actions">
-          <a href="${maps}" target="_blank" rel="noopener noreferrer">Directions ↗</a>
-          <a download="1707.ics" href="/party.ics">Add to calendar</a>
+          <a id="directions" hidden target="_blank" rel="noopener noreferrer">Directions ↗</a>
+          <a hidden download="1707.ics" href="/party.ics">Add to calendar</a>
           <button id="share">Share invite</button>
         </div>
         <p id="share-status" role="status"></p>
-        <p class="host">Host contact • ${event.contact}</p>
+        <p class="host">Host contact • <span>Reply in the chat that sent you this invite.</span></p>
       </div>
       <div class="tools"><button id="archive">Quarantine archive</button><button id="replay">Replay system failure</button></div>
       <p class="signature">1707.BEER — Responsibly irresponsible since 2026</p>
@@ -68,6 +69,39 @@ export function showInvite(stage, replay, archive) {
   $('#replay').onclick = replay
   $('#archive').onclick = archive
   const reply = $('#reply')
+  let details
+  async function loadDetails() {
+    const loading = $('#loading-details')
+    const retry = $('#retry-details')
+    retry.hidden = true
+    loading.textContent = 'Loading party details…'
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 8000)
+    try {
+      const response = await fetch('/api/invite', {signal:controller.signal, cache:'no-store'})
+      if (!response.ok) throw Error('Details unavailable')
+      const data = await response.json()
+      if (!reply.isConnected) return
+      const {date, time, venue, address, contact, maps} = data
+      if (!date || !time || !address || !contact || !maps?.startsWith('https://www.google.com/maps/')) {
+        throw Error('Invalid details')
+      }
+      details = data
+      $('#when').replaceChildren(date, document.createElement('br'), time + ' onwards')
+      $('#where').textContent = address
+      if (venue) $('#where').prepend(venue, document.createElement('br'))
+      $('.host span').textContent = contact
+      $('#directions').href = maps
+      for (const item of stage.querySelectorAll('.details > div, .actions a')) item.hidden = false
+      loading.hidden = true
+      if ($('#pass')) $('#pass').hidden = false
+    } catch {
+      loading.textContent = 'Couldn’t load party details. Try again or contact the host.'
+      retry.hidden = false
+    } finally { clearTimeout(timeout) }
+  }
+  $('#retry-details').onclick = loadDetails
+  loadDetails()
   let record
   let busy = false
 
@@ -85,11 +119,12 @@ export function showInvite(stage, replay, archive) {
     $('#edit').onclick = () => choices(true)
     if (record.attending) {
       const save = $('#pass')
+      save.hidden = !details
       save.onclick = async () => {
         save.disabled = true
         try {
           const {downloadPass} = await import('./pass.js')
-          await downloadPass(record.name)
+          await downloadPass(record.name, details.date, details.time)
         } catch {
           reply.querySelector('small').textContent = 'Could not download pass. Your RSVP is saved.'
         } finally { save.disabled = false }
@@ -143,7 +178,7 @@ export function showInvite(stage, replay, archive) {
         reply.scrollIntoView({block:'nearest'})
       } catch {
         for (const control of [...buttons,...form.elements]) control.disabled = false
-        form.querySelector('p').textContent = 'Couldn’t confirm your RSVP. Try again or contact the host. ' + event.contact
+        form.querySelector('p').textContent = 'Couldn’t confirm your RSVP. Try again or contact the host. ' + $('.host span').textContent
         submit.textContent = 'Retry RSVP'
       } finally {
         busy = false

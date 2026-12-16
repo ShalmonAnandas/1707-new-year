@@ -17,7 +17,7 @@ jobs:
       - run: python -m pip install playwright==1.55.0
       - name: Exercise the invite in Chrome
         run: |
-          node scripts/dev.js &
+          node --env-file=.env.example scripts/dev.js &
           python tests/browser.py
       - uses: actions/upload-artifact@v4
         if: always()

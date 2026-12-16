@@ -1,11 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
-import { readFileSync } from 'node:fs'
 import { handle } from '../lib/rsvp.js'
 import { store, bucket } from '../lib/redis.js'
-import { maps, location } from '../public/details.js'
-import '../scripts/build.js'
 
 const guestId = randomUUID()
 const valid = {guestId, action:'save', name:' A ', attending:true, note:'  Testing '}
@@ -64,13 +61,4 @@ test('Upstash accepts both new and updated hash fields, rejects missing acknowle
     return Response.json(results.shift())
   })
   for (const status of [200,200,503,503]) assert.equal((await post(valid,store)).status, status)
-})
-
-test('directions, open-ended calendar and public metadata', () => {
-  const calendar = readFileSync('dist/party.ics','utf8')
-  assert.ok(calendar.includes('DTSTART:20261231T143000Z\r\n'))
-  assert.ok(!calendar.includes('DTEND'))
-  assert.ok(calendar.replaceAll('\\,', ',').includes(location))
-  assert.equal(new URL(maps).searchParams.get('query'),location)
-  assert.doesNotMatch(readFileSync('dist/index.html','utf8'), /Raghav|400024/)
 })

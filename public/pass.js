@@ -1,7 +1,5 @@
-import { date, time } from './details.js'
-
 // Decorative keepsake. No address, contact details, note or edit key on the image.
-export async function downloadPass(guest) {
+export async function downloadPass(guest, date, time) {
   const city = new Image()
   city.src = '/bay.webp'
   await Promise.all([city.decode(), document.fonts.ready])
