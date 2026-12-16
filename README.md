@@ -1,6 +1,8 @@
 # 1707.BEER · Escape 2026
 
-An interactive New Year’s Eve invitation for Mumbai. A message from 2027 interrupts a fictional year deletion. Each scene waits for a guest action. Guests can page back through the five file jokes, swipe or tap to release the lock, cross midnight at their own pace, or skip to the invitation from any scene. The site uses locally served artwork, browser modules and optional sound. No tracking scripts.
+An interactive New Year’s Eve invitation for Mumbai. A message from 2027 interrupts a fictional year deletion. The relay boots, prints messages, runs a diagnostic and recovers mail automatically. Each joke waits for a response and guests can go back through the five files. Launching the transfer flies through a procedural canvas wormhole straight to the invite. Reduced motion skips the flight and reveals text immediately. Sound is optional.
+
+Tap the commands or use Enter for the main command, 1–3 for replies, left arrow for the previous file and Esc to skip to the invitation. The launch accepts an upward swipe too. The browser remembers the reveal for this tab. Reboot the relay on the invitation to replay. No tracking scripts.
 
 ## Deploy on Vercel
 
@@ -31,7 +33,7 @@ The public JavaScript and static files contain no configured event values. The r
 
 - **Guest list** — Open `nye_1707.rsvps` in Neon and filter by `environment`. For a private JSON report use `npm run guests` with the Neon URL in ignored `.env.local`. It reports production totals by default. Keep the output private.
 - **Edits** — A random UUID in the guest’s local storage acts as their edit key. Only its SHA-256 digest is used as the guest key in Postgres. Each submission atomically replaces the same field with the latest display name, attendance, optional note and UTC update time. Anyone using that browser profile can see and edit that reply. A new browser, cleared storage or disabled storage can produce a second record. Guests should contact the host for cross-device corrections.
-- **Access** — This is an open invitation. Shared links and social tags omit the address. Anyone with the link can submit, without identity checks. There is no guest-list API. The function caps JSON size and rate-limits per hashed client IP in 60-second windows. Expired rate-limit rows are pruned on subsequent requests. The identifier is never included in a share link.
+- **Access** — This is an open invitation. Shared links and social tags omit the address. Anyone with the link can submit, without identity checks. Anyone can read all confirmed display names, including earlier replies, at [1707.beer/whos-coming](https://1707.beer/whos-coming) or `GET /api/guests`. The manifest refreshes every 30 seconds while visible. Notes, declines, timestamps and keys stay out of the guest list. The embedded map sends the venue and address to Google Maps and uses the same query as Directions. No additional configuration is required. The function caps JSON size and rate-limits per hashed client IP in 60-second windows. Expired rate-limit rows are pruned on subsequent requests. The identifier is never included in a share link.
 - **Party details** — The site displays the start in India Standard Time. End time is open. No dress code, plus-one field, deadline or tracking. Confirmed attendees can save a decorative PNG pass with their display name, city and time. It omits the street address and edit key. The calendar uses UTC for the same instant. Directions use the supplied address as a Google Maps search.
 
 ## Development and verification
@@ -45,8 +47,8 @@ Use Node 24 and run `npm ci`.
 
 ## Editorial and assets
 
-The 12 artifacts in [public/content.js](public/content.js) reference memes circulating in 2026. They do not claim a 2026 origin. Five files are drawn once per page, including two from the additional India selection. The archive always has the full set.
+All ten references appear on every complete run. Five are shuffled diagnostic files. The others appear in chat, at the timeline fault, at 67%, in recovered mail and at launch. The archive keeps the full set.
 
-- [Google India’s Year in Search](https://trends.withgoogle.com/year-in-search/2026/in/), [India Today](https://www.indiatoday.in/trending-news/story/what-were-indias-biggest-meme-obsessions-in-2026-googles-top-10-list-has-the-answer-3057526-2026-12-09) and [Hindustan Times](https://www.hindustantimes.com/trending/top-5-memes-in-india-in-2026-santy-sharma-iphone-joke-varun-dhawans-grins-67-and-more-101796896769591.html) informed the penguin, asymmetric smile, Santy Sharma iPhone, Jaldi the Late, Ravi Kishan and 6–7 references.
-- The host’s FSD supplied the reset, Punch, Fruit Love Island, Jimothy, Jupiter and Pord prompts. The diagnostic jokes are original. No meme clips or celebrity images are hosted.
-- Generated clockwork harbour and sealed dispatch artwork, an original SVG hourglass and locally hosted subsets of [DM Mono](public/OFL.txt) and [Cormorant Garamond](public/OFL-Cormorant.txt) under the SIL Open Font License.
+- [Ravi Kishan](https://www.hindustantimes.com/htcity/cinema/exclusive-ravi-kishan-on-viral-meme-fest-gen-z-has-accepted-me-as-their-own-its-their-love-and-mahadevs-blessing-101786267803930.html), [Santy](https://www.ndtvprofit.com/trending/iphone-duos-rs-3-lakh-price-sparks-kidney-joke-from-santy-sharma-12038361/), [Saif’s KBC prize](https://www.livemint.com/news/trends/saifu-ko-ghee-do-how-saif-ali-khan-s-viral-kbc-moment-became-a-massive-unsponsored-ad-for-gowardhan-11792827676108.html), [Grout bhar denge](https://www.indiatoday.in/amp/trending-news/story/masons-grout-bhar-denge-fix-is-internets-answer-to-broken-hearts-cracked-heels-3045834-2026-11-25), [Jensen’s return](https://indianexpress.com/article/trending/trending-globally/jensen-huang-nvidia-return-comeback-memes-trump-ai-image-10975916/) and [GTA VI](https://www.rockstargames.com/VI/out-now) informed the dialogue.
+- Varun Dhawan’s smile, Punch and 67 return from the previous version.
+- Procedural terminal graphics, original SVG icons, generated clockwork harbour on the downloadable souvenir and locally hosted subsets of [DM Mono](public/OFL.txt) and [Cormorant Garamond](public/OFL-Cormorant.txt) under the SIL Open Font License.

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b100f">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Who's coming? • 1707.BEER</title>
+  <link rel="icon" href="/relay.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/guests.js"></script>
+</head>
+<body class="manifest">
+  <header>
+    <a class="brand" href="/"><img src="/relay.svg" width="32" alt="">1707.BEER</a>
+    <a href="/#invite">Invite &amp; RSVP ↗</a>
+  </header>
+  <main class="workspace">
+    <section>
+      <div class="bar"><span>Guest manifest</span><b id="count"></b></div>
+      <h1>Who's coming?<span class="cursor"></span></h1>
+      <div class="updates">
+        <span id="message" role="status">Checking RSVPs…</span>
+        <button id="refresh">Refresh ↻</button>
+      </div>
+      <ol id="guests"></ol>
+      <noscript>Enable JavaScript to see the guest list. <a href="/invite.html">View invite</a></noscript>
+    </section>
+    <section class="location">
+      <div class="bar"><span>Extraction point</span><a id="directions" hidden rel="noreferrer" target="_blank">Directions ↗</a></div>
+      <p id="location" role="status">Locating venue…</p>
+      <iframe title="Party location on Google Maps" hidden loading="lazy" referrerpolicy="no-referrer" allowfullscreen></iframe>
+      <button id="retry" hidden>Retry map</button>
+    </section>
+  </main>
+</body>
+</html>

@@ -32,7 +32,7 @@ test('identical submissions and edits use one opaque field', async () => {
   assert.equal((await other.json()).record, null)
 })
 
-test('no public list, invalid inputs rejected, rate limits and storage errors fail closed', async () => {
+test('RSVP endpoint rejects list requests and invalid inputs, rate limits and storage errors fail closed', async () => {
   assert.equal((await handle(new Request('https://1707.beer/api/rsvp'), {})).status, 405)
   for (const patch of [{name:' '},{attending:'yes'},{name:'a'.repeat(61)},{note:'x'.repeat(241)}]) {
     assert.equal((await post({...valid,...patch}, {})).status, 422)
@@ -43,4 +43,17 @@ test('no public list, invalid inputs rejected, rate limits and storage errors fa
   const failure = await post(valid, { save:async () => { throw Error('secret') } })
   assert.equal(failure.status, 503)
   assert.deepEqual(await failure.json(), {})
+})
+
+test('manifest is read-only, uncached and does not expose database errors', async () => {
+  const {guestResponse} = await import('../api/guests.js')
+  const url = 'https://example.org/api/guests'
+  const db = {confirmedNames:async () => ['A', 'B']}
+  const response = await guestResponse(new Request(url), db)
+  assert.match(response.headers.get('cache-control'), /no-store/)
+  assert.deepEqual(await response.json(), {names:['A','B']})
+  assert.equal((await guestResponse(new Request(url, {method:'POST'}), db)).status, 405)
+  const failed = await guestResponse(new Request(url), {confirmedNames:async () => { throw Error('private') }})
+  assert.equal(failed.status, 503)
+  assert.deepEqual(await failed.json(), {})
 })

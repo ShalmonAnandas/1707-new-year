@@ -1,25 +1,37 @@
-import { artifacts, story } from './content.js'
+import { artifacts, files, story } from './content.js'
 import { showInvite } from './invite.js'
+import { createField } from './field.js'
 
 const $ = s => document.querySelector(s)
 const stage = $('main')
 const boot = stage.innerHTML
 const sound = $('#audio')
 const skip = $('#skip')
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+const field = createField($('canvas'), reduced)
+const clock = new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Kolkata', timeStyle:'medium'})
+function tick() { $('time').textContent = clock.format(Date.now()) + ' IST' }
+tick()
+setInterval(tick, 1000)
+
 let audio
+let sweep
 let scene
 
-function chime(frequency = 680) {
+function chime(frequency = 680, duration = .18, end = frequency) {
   if (!audio || sound.ariaPressed !== 'true' || document.hidden) return
   const oscillator = audio.createOscillator()
   const gain = audio.createGain()
   oscillator.type = 'triangle'
   oscillator.frequency.value = frequency
-  gain.gain.setValueAtTime(0.1, audio.currentTime)
-  gain.gain.exponentialRampToValueAtTime(.001, audio.currentTime + .22)
+  oscillator.frequency.exponentialRampToValueAtTime(end, audio.currentTime + duration)
+  gain.gain.setValueAtTime(.001, audio.currentTime)
+  gain.gain.exponentialRampToValueAtTime(.09, audio.currentTime + duration*.18)
+  gain.gain.exponentialRampToValueAtTime(.001, audio.currentTime + duration)
   oscillator.connect(gain).connect(audio.destination)
   oscillator.start()
-  oscillator.stop(audio.currentTime + .23)
+  oscillator.stop(audio.currentTime + duration)
+  return oscillator
 }
 
 sound.onclick = () => {
@@ -30,96 +42,97 @@ sound.onclick = () => {
 }
 if (!window.AudioContext) sound.hidden = true
 
-function enter(id, html) {
+function enter(id, status, html) {
   scene = id
   document.body.dataset.scene = id
   skip.hidden = id === 'invite'
+  $('#state').textContent = status
   stage.innerHTML = html
   window.scrollTo(0, 0)
   stage.focus({preventScroll:true})
 }
 
 function start() {
-  enter('boot', boot)
+  enter('boot', 'Receiver online', boot)
   $('#accept').onclick = chat
 }
 
-function chat() {
-  chime()
-  enter('chat', `
-    <section class="window">
-      <div class="bar"><span>Private channel</span><i class="bars"></i></div>
-      <div class="body">
-        <div class="sender">
-          <img src="/hourglass.svg" width="46" alt="">
-          <div><h2>You <em> / 2027</em></h2><small>Online (temporally impossible)</small></div>
-        </div>
-        <div id="thread" aria-live="polite"></div>
-        <div class="choices">${story.replies.map(([label]) => `<button class="secondary">${label}</button>`).join('')}</div>
-      </div>
-    </section>`)
+// Printing is cosmetic. The log stays readable and every command works immediately.
+function printLines(lines) {
   const thread = $('#thread')
-  function add(line, fromMe = false) {
+  thread.replaceChildren()
+  lines.forEach(([sender, line], i) => {
     const message = document.createElement('p')
-    if (fromMe) message.className = 'me'
-    message.textContent = line
+    message.style.setProperty('--line', i)
+    const prefix = document.createElement('b')
+    prefix.textContent = sender
+    message.append(prefix, line)
     thread.append(message)
-  }
-  story.greeting.forEach(line => add(line))
+  })
+}
+
+function chat() {
+  chime(340, .22, 660)
+  enter('chat', 'Channel open', `
+    <section>
+      <div class="bar"><span>Private channel</span><b>Online</b></div>
+      <h2>You <em>// 2027</em></h2>
+      <div id="thread" aria-live="polite"></div>
+      <div class="choices">${story.replies.map(([label], i) =>
+        `<button class="secondary"><kbd>${i+1}</kbd>${label}</button>`).join('')}</div>
+    </section>`)
+  printLines(story.greeting.map(line => ['RX', line]))
   document.querySelectorAll('.choices button').forEach((button, i) => {
     button.onclick = () => {
       const [reply, response] = story.replies[i]
-      thread.replaceChildren()
-      add(reply, true)
-      add(response)
-      story.warning.forEach(line => add(line))
-      $('.choices').innerHTML = '<button class="primary">Show me the report <i class="next"></i></button>'
-      $('.choices button').onclick = incident
-      $('.choices button').focus({preventScroll:true})
-      chime(860)
+      printLines([['TX', reply], ['RX', response], ...story.warning.map(line => ['RX', line])])
+      $('#state').textContent = 'Fault detected'
+      $('.choices').outerHTML = `
+        <div class="danger">
+          <div class="bar"><span>Auto diagnostic / 1231</span><b>Critical</b></div>
+          <h2>Year integrity check failed</h2>
+          <p>${story.grout}</p>
+          <button class="primary">Review the damage</button>
+        </div>`
+      $('.danger button').onclick = purge
+      stage.focus({preventScroll:true})
+      chime(260, .45, 92)
     }
   })
 }
 
-function incident() {
-  chime(169)
-  enter('incident', `
-    <section class="window danger" aria-labelledby="issue">
-      <div class="bar"><span>Incident № 2026-1231</span><b>Critical</b></div>
-      <div class="body">
-        <div class="warning" aria-hidden="true">!</div>
-        <h2 id="issue">Year integrity<br><em>check failed</em></h2>
-        <p id="cause">The Great Meme Reset did not reset anything.</p>
-        <button class="primary">Review the damage <i class="next"></i></button>
-      </div>
-    </section>`)
-  $('.danger button').onclick = purge
+// Shuffle the five files once so backtracking always returns to the same joke.
+const queue = files.slice()
+for (let i = queue.length - 1; i > 0; i--) {
+  const j = Math.floor(Math.random() * (i+1))
+  const swap = queue[i]
+  queue[i] = queue[j]
+  queue[j] = swap
 }
-
-// Shuffle once per page, keeping at least two local references in each run.
-function sample(items, n) {
-  const pool = items.slice()
-  return Array.from({length:n}, () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0])
-}
-const queue = [...sample(artifacts.slice(0,4), 2), ...sample(artifacts.slice(4), 3)]
 
 function purge() {
-  enter('purge', `
-    <section class="window">
-      <div class="bar">Quarantine register <span id="folio"></span></div>
-      <div class="body">
-        <h2>Deleting <em>2026</em></h2>
-        <div class="meter"><div><b></b></div><output></output></div>
-        <div id="logs" aria-live="polite" aria-atomic="true">
-          <b></b><p></p><div id="reason"></div>
-        </div>
-        <div class="file-actions">
-          <button id="previous" aria-label="Previous file"><i class="next"></i></button>
-          <button class="primary" id="resolve"><span></span><i class="next"></i></button>
-        </div>
+  enter('purge', 'Awaiting input', `
+    <section>
+      <div class="bar">Quarantine <span id="folio"></span></div>
+      <h2>Deleting 2026</h2>
+      <div class="meter"><div><b></b></div><output></output></div>
+      <div id="logs" aria-live="polite" aria-atomic="true">
+        <b></b><p></p><div id="reason"></div>
       </div>
+      <div class="mail" hidden>
+        <div class="bar">Recovered mail <b>1 unread</b></div>
+        <p>${story.gta}</p>
+      </div>
+      <div class="file-actions">
+        <button id="previous" aria-label="Previous file">←</button>
+        <button class="primary" id="resolve"><span></span></button>
+      </div>
+      <button id="remind" hidden>Remind me in 2028</button>
+      <p id="denied" role="status"></p>
     </section>`)
-  // Turn one page per action. Both the order and the file remain stable while reading.
+  $('#remind').onclick = () => {
+    $('#denied').textContent = 'Request denied. 2028 is not currently supported.'
+  }
   const percentages = [6, 34, 67, 84, 99]
   let index = 0
   function renderFile() {
@@ -132,56 +145,33 @@ function purge() {
     $('#logs b').textContent = file
     $('#logs p').textContent = joke
     $('#reason').textContent = last ? 'Shutdown blocked by an invitation.' :
-      percent === 67 ? 'WHY IS IT ALWAYS 67' : ''
+      percent === 67 ? story.sixSeven : ''
     $('#previous').disabled = index === 0
-    $('#resolve span').textContent = last ? 'Inspect invitation' : decision
+    $('.mail').hidden = $('#remind').hidden = !last
+    $('#denied').textContent = ''
+    $('#state').textContent = last ? 'Mail recovered' : 'Awaiting input'
+    $('#resolve span').textContent = last ? 'Open invitation' : decision
     if (index === 0 && document.activeElement === $('#previous')) $('#resolve').focus()
     chime(250 + percent * 4)
   }
   $('#previous').onclick = () => { index--; renderFile() }
   $('#resolve').onclick = () => {
-    if (index === queue.length - 1) return notification()
+    if (index === queue.length - 1) return authorize()
     index++
     renderFile()
   }
   renderFile()
 }
 
-function notification() {
-  chime(990)
-  enter('toast', `
-    <section class="window mail">
-      <div class="bar">Temporal post <span>1 unread</span></div>
-      <div class="body">
-        <img src="/dispatch.webp" width="148" alt="">
-        <h2>You’ve got <em>a party!</em></h2>
-        <p>A New Year invitation was recovered.</p>
-        <dl class="readout">
-          <div><dt>Sender</dt><dd>2027</dd></div>
-          <div><dt>Recipient</dt><dd>You (unfortunately)</dd></div>
-        </dl>
-        <button class="primary" id="open">Open invitation <i class="next"></i></button>
-        <button id="remind">Remind me in 2028</button>
-        <p id="denied" role="status"></p>
-      </div>
-    </section>`)
-  $('#remind').onclick = () => {
-    $('#denied').textContent = 'Request denied. 2028 is not currently supported.'
-  }
-  $('#open').onclick = authorize
-}
-
 function authorize() {
-  enter('escape', `
-    <section class="window">
-      <div class="bar">You / 2027 <i class="bars"></i></div>
-      <div class="body">
-        <p class="error">Delivery error · Content located on the other side of midnight.</p>
-        <h2>Escape <em>2026</em></h2>
-        ${story.escape.map(line => `<p>${line}</p>`).join('')}
-        <div id="swipe" aria-hidden="true"><i></i><i></i><i></i></div>
-        <button class="primary">Release the lock <i class="next"></i></button>
-      </div>
+  chime(530, .32, 990)
+  enter('escape', 'Transfer armed', `
+    <section>
+      <div class="bar">Transfer / 2026 → 2027</div>
+      <p class="error">File located on the other side of midnight.</p>
+      <h2>Escape 2026</h2>
+      <p>${story.jensen}</p>
+      <button id="swipe" class="primary"><span>Swipe up or tap to launch</span></button>
     </section>`)
   const area = $('#swipe')
   let origin
@@ -196,37 +186,30 @@ function authorize() {
     if (up > 70 && up > Math.abs(e.clientX - origin.clientX) * 1.3) portal()
   }
   area.onpointerup = area.onpointercancel = () => { origin = null }
-  $('.window button').onclick = portal
+  area.onclick = portal
 }
 
 function portal() {
   if (scene !== 'escape') return
-  chime(430)
-  enter('portal', `
-    <section class="exit">
-      <div class="tunnel" aria-hidden="true">
-        <i></i><i></i><i></i><i></i><i></i>
-      </div>
-      <p class="eyebrow">Departure authorised</p>
-      <h1>2026</h1>
-      <p>Last call for this timeline.</p>
-      <button class="primary" id="cross">Cross midnight <i class="next"></i></button>
+  if (reduced.matches || !field) return invite()
+  enter('portal', 'In transit', `
+    <section class="flight" role="status">
+      <span>2026 → 2027</span>
+      <button id="fast">Fast forward »</button>
     </section>`)
-  $('#cross').onclick = () => {
-    chime(820)
-    const panel = $('.exit')
-    panel.classList.add('arrived')
-    panel.querySelector('.eyebrow').textContent = 'Connection established'
-    panel.querySelector('h1').textContent = '2027'
-    panel.querySelector('h1 + p').textContent = 'Cultural baggage not transferred.'
-    $('#cross').outerHTML = '<button class="primary" id="collect">Collect invitation <i class="next"></i></button>'
-    $('#collect').onclick = invite
-    stage.focus({preventScroll:true})
-  }
+  $('#fast').onclick = invite
+  sweep = chime(62, 3, 1120)
+  field.fly(invite)
 }
 
 function invite() {
-  enter('invite', '')
+  if (scene === 'invite') return
+  if (scene === 'portal') {
+    sweep?.stop()
+    chime(960, .4, 640)
+  }
+  enter('invite', 'Link stable', '')
+  field?.reset()
   try { sessionStorage.setItem('seenReveal', '1') } catch {}
   showInvite(stage, start, () => $('dialog').showModal())
 }
@@ -243,10 +226,17 @@ window.addEventListener('error', e => {
   }
 })
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && scene !== 'invite') invite()
+  if (scene === 'invite' || e.repeat || e.altKey || e.metaKey || e.ctrlKey) return
+  if (e.key === 'Escape') return invite()
+  if (e.key === 'ArrowLeft') $('#previous')?.click()
+  if (/^[123]$/.test(e.key)) $('.choices .secondary:nth-child(' + e.key + ')')?.click()
+  if (e.key === 'Enter' && (e.target === stage || e.target === document.body)) {
+    e.preventDefault()
+    $('main .primary, #fast')?.click()
+  }
 })
 $('#files').innerHTML = artifacts.map(([name, note]) => `<article><b>${name}</b><p>${note}</p></article>`).join('')
 let seen
 try { seen = sessionStorage.getItem('seenReveal') } catch {}
-if (seen) invite()
-else { scene = 'boot'; $('#accept').onclick = chat }
+if (seen || location.hash === '#invite') invite()
+else start()

@@ -37,7 +37,7 @@ with sync_playwright() as pw:
         p.reload()
         p.wait_for_selector(".ticket")
         p.click("#archive")
-        assert p.locator("article").count() == 12
+        assert p.locator("article").count() == 10
         p.keyboard.press("Escape")
         p.click("#replay")
         p.wait_for_selector("#accept")
@@ -59,12 +59,12 @@ with sync_playwright() as pw:
 
     for index, phrase in enumerate(["classified", "qualified", "digitally signed"]):
         p = fresh(browser, motion="no-preference" if index == 2 else "reduce")
-        # Advancing the clock must never turn the page, even far past the old delays.
+        # Long pauses must not replace replies or files.
         p.clock.install()
-        p.tap("#accept")
+        p.keyboard.press("Enter")
         if index == 0:
             screenshot(p, "messenger")
-        p.locator(".choices button").nth(index).tap()
+        p.keyboard.press(str(index + 1))
         p.clock.fast_forward(30000)
         assert phrase in p.inner_text("#thread")
         if index == 0:
@@ -72,8 +72,7 @@ with sync_playwright() as pw:
             p.wait_for_selector(".ticket")
             p.close()
             continue
-        p.tap(".choices button")
-        p.clock.fast_forward(30000)
+        assert "Grout bhar denge" in p.text_content(".danger")
         screenshot(p, f"incident-{index}")
         p.tap(".danger button")
         for step, percent in enumerate([6, 34, 67, 84, 99]):
@@ -87,50 +86,58 @@ with sync_playwright() as pw:
                 p.tap("#resolve")
                 assert p.inner_text("#logs") == original
                 screenshot(p, f"purge-{index}")
-            p.tap("#resolve")
-        p.clock.fast_forward(30000)
+            if step < 4:
+                p.tap("#resolve")
+        assert p.is_visible(".mail")
+        assert "GTA 6 is out" in p.text_content(".mail")
         p.tap("#remind")
         assert "2028" in p.inner_text("#denied")
         screenshot(p, f"post-{index}")
-        p.tap("#open")
+        p.tap("#resolve")
         p.wait_for_selector("#swipe")
         if index == 1:
-            p.focus(".window button")
             p.keyboard.press("Enter")
+            assert p.is_visible(".ticket")
         else:
             area = p.locator("#swipe").bounding_box()
             p.mouse.move(area["x"] + 60, area["y"] + 101)
             p.mouse.down()
             p.mouse.move(area["x"] + 60, area["y"] + 10, steps=6)
             p.mouse.up()
-        p.clock.fast_forward(30000)
-        assert p.inner_text(".exit h1") == "2026"
-        p.tap("#cross")
-        p.clock.fast_forward(30000)
-        assert p.inner_text(".exit h1") == "2027"
-        screenshot(p, f"arrival-{index}")
-        p.tap("#collect")
+            p.wait_for_selector("#fast")
+            p.clock.fast_forward(1400)
+            screenshot(p, "flight")
+            p.clock.fast_forward(4000)
         p.wait_for_selector(".ticket")
         p.close()
 
-    for selector in [".danger", "#logs", "#open", "#swipe", "#cross", "#collect"]:
-        p = fresh(browser, 320, 568)
+    for selector in [".danger", "#logs", ".mail", "#swipe", "#fast"]:
+        p = fresh(browser, 320, 568, "no-preference" if selector == "#fast" else "reduce")
         p.tap("#accept")
         p.tap(".choices button:first-child")
-        p.tap(".choices button")
         if selector != ".danger":
             p.tap(".danger button")
         if selector not in (".danger", "#logs"):
-            for _ in range(5):
+            for _ in range(4):
                 p.tap("#resolve")
-        if selector in ("#swipe", "#cross", "#collect"):
-            p.tap("#open")
-        if selector in ("#cross", "#collect"):
-            p.tap(".window button")
-        if selector == "#collect":
-            p.tap("#cross")
+        if selector in ("#swipe", "#fast"):
+            p.tap("#resolve")
+        if selector == "#fast":
+            p.tap("#swipe")
         p.wait_for_selector(selector)
         screenshot(p, "small-" + selector[1:])
+        if selector in (".danger", ".mail"):
+            assert p.locator("main .primary").evaluate("""command => {
+                const box = command.getBoundingClientRect()
+                return box.bottom <= innerHeight &&
+                  box.bottom <= document.querySelector("footer").getBoundingClientRect().top
+            }"""), selector
+        if selector == "#fast":
+            p.click("#fast")
+            p.wait_for_selector(".ticket")
+            p.click("#replay")
+            p.wait_for_timeout(3250)
+            assert p.is_visible("#accept")
         p.tap("#skip")
         p.wait_for_selector(".ticket")
         p.close()
@@ -139,6 +146,7 @@ with sync_playwright() as pw:
     p.tap("#skip")
     p.tap(".responses button:first-child")
     p.fill('input[name=name]', 'Test guest')
+    p.fill('textarea', 'Private message')
     p.route("**/api/rsvp", lambda route: route.abort())
     p.tap("#rsvp button")
     p.wait_for_selector("#rsvp [role=alert]:not(:empty)")
@@ -151,7 +159,22 @@ with sync_playwright() as pw:
         p.click("#pass")
     assert result.value.suggested_filename == "1707-pass.png"
     result.value.save_as("test-results/pass.png")
-    p.reload()
+    assert p.request.get(origin + "/api/guests").json() == {"names": ["Test guest"]}
+    # Keep demo addresses off third-party services. Verify the actual embed URL.
+    p.route("https://www.google.com/maps**", lambda route: route.fulfill(
+        status=200, content_type="text/html", body="Test map"))
+    p.click('a[href="/whos-coming"]')
+    p.wait_for_selector("#guests li")
+    assert p.inner_text("#guests li") == "Test guest"
+    assert "Private message" not in p.inner_text("body")
+    p.wait_for_selector("iframe")
+    assert p.evaluate("""() => {
+      const pin = new URL(document.querySelector("iframe").src).searchParams
+      return pin.get("output") === "embed" && pin.get("q") ===
+        new URL(document.querySelector("#directions").href).searchParams.get("query")
+    }""")
+    screenshot(p, "guest-list")
+    p.click('a[href="/#invite"]')
     p.click("#edit")
     p.click(".responses button:last-child")
     p.click("#rsvp button")
@@ -160,5 +183,11 @@ with sync_playwright() as pw:
     p.reload()
     p.wait_for_selector(".confirmed")
     assert "Exemption" in p.text_content(".confirmed")
+    assert p.request.get(origin + "/api/guests").json() == {"names": []}
+    p.goto(origin + "/whos-coming")
+    p.wait_for_selector('#count:text("0 confirmed")')
+    p.route("**/api/guests", lambda route: route.abort())
+    p.click("#refresh")
+    p.wait_for_selector('#message:text("Couldn’t refresh")')
     assert not errors, errors
     browser.close()
