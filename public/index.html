@@ -3,56 +3,57 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#091819">
+  <meta name="theme-color" content="#0b100f">
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
   <title>ESCAPE 2026 • 1707.BEER</title>
   <meta property="og:title" content="You’ve got a transmission from 2027">
   <meta property="og:description" content="1707.BEER // Temporal Migration Authority. Priority unreasonably high.">
-  <link rel="icon" href="/hourglass.svg">
-  <link rel="preload" href="/cormorant-Bold.woff" as="font" type="font/woff" crossorigin>
-  <link rel="preload" href="/cormorant-Bold_Italic.woff" as="font" type="font/woff" crossorigin>
-  <link rel="preload" href="/bay.webp" as="image" media="(orientation:landscape)">
-  <link rel="preload" href="/portrait.webp" as="image" media="(orientation:portrait)">
+  <link rel="icon" href="/relay.svg">
+  <link rel="preload" href="/dm-mono.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
-  <div class="night" aria-hidden="true"></div>
-
   <header>
-    <div class="brand"><img src="/hourglass.svg" alt="">1707<span>.BEER</span><small>Temporal Migration Authority</small></div>
-    <nav aria-label="Story controls">
-      <button id="audio" aria-label="Sound" aria-pressed="false">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 9h4l5-5v16l-5-5H3z"/>
-            <path class="off" d="m16 10 5 5m-5 0 5-5"/>
-            <path class="on" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
-          </g>
-        </svg>
-      </button>
-      <a id="skip" href="/invite.html">Skip to invite <i class="next"></i></a>
-    </nav>
+    <div class="brand"><img src="/relay.svg" width="32" alt="">1707.BEER</div>
+    <span class="system">Temporal relay &nbsp;/&nbsp; OS 7.1</span>
+    <time></time>
+    <button id="audio" aria-label="Sound" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9h4l5-5v16l-5-5H3z"/>
+          <path class="off" d="m16 10 5 5m-5 0 5-5"/>
+          <path class="on" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
+        </g>
+      </svg>
+      <span>Audio</span>
+    </button>
   </header>
-  <main tabindex="-1">
-    <section class="boot" aria-label="1707 Temporal Migration Authority">
-      <div class="signal" aria-hidden="true">
-        <div class="dial"></div>
-        <img src="/dispatch.webp" width="840" height="513" alt="" fetchpriority="high">
-      </div>
-      <p class="eyebrow">Private dispatch &nbsp; Nº 001</p>
-      <h1>Incoming<br><em>Transmission</em></h1>
-      <dl class="readout">
-        <div><dt>Origin</dt><dd>01.01.2027</dd></div>
-        <div><dt>Priority</dt><dd>Unreasonably high</dd></div>
-      </dl>
-      <button class="primary" id="accept">Break the seal <i class="next"></i></button>
-      <noscript><p><a href="/invite.html">View invite</a></p></noscript>
-    </section>
-  </main>
+  <div class="workspace">
+    <main tabindex="-1">
+      <section class="boot">
+        <div class="bar"><span>RX / Channel 07</span><b>Live</b></div>
+        <h1>Incoming<br>transmission<span class="cursor"></span></h1>
+        <dl>
+          <dt>From</dt><dd>You &nbsp;<em>// 2027</em></dd>
+          <dt>Sent</dt><dd>01 Jan 2027 &nbsp;00:00 IST</dd>
+          <dt>Priority</dt><dd>Unreasonably high</dd>
+        </dl>
+        <button class="primary" id="accept">Open channel</button>
+        <noscript><p><a href="/invite.html">View invite</a></p></noscript>
+      </section>
+    </main>
+    <aside aria-hidden="true">
+      <canvas></canvas>
+      <div class="scope-label"><span>FIG. 01</span> <span>Temporal field</span></div>
+      <div class="scope-data"><span>17.07 MHz</span><span>ΔT +01Y</span></div>
+    </aside>
+  </div>
   <footer>
-    <span><i class="bars"></i> Signal stable</span><span>1707.BEER · Simulation</span><span>Mumbai &nbsp; / &nbsp; IST</span>
+    <span class="status"><i></i><span id="state">Receiver online</span></span>
+    <span class="station">BOM–01 &nbsp; // &nbsp; Mumbai, IN</span>
+    <a id="skip" href="/invite.html"><kbd>Esc</kbd> Skip to invite</a>
   </footer>
   <dialog aria-labelledby="archive-title">
     <div class="bar"><h2 id="archive-title">Quarantine archive</h2><form method="dialog"><button aria-label="Close archive">×</button></form></div>

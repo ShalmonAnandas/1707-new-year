@@ -59,12 +59,12 @@ with sync_playwright() as pw:
 
     for index, phrase in enumerate(["classified", "qualified", "digitally signed"]):
         p = fresh(browser, motion="no-preference" if index == 2 else "reduce")
-        # Advancing the clock must never turn the page, even far past the old delays.
+        # Long pauses must not replace replies or files.
         p.clock.install()
-        p.tap("#accept")
+        p.keyboard.press("Enter")
         if index == 0:
             screenshot(p, "messenger")
-        p.locator(".choices button").nth(index).tap()
+        p.keyboard.press(str(index + 1))
         p.clock.fast_forward(30000)
         assert phrase in p.inner_text("#thread")
         if index == 0:
@@ -72,8 +72,7 @@ with sync_playwright() as pw:
             p.wait_for_selector(".ticket")
             p.close()
             continue
-        p.tap(".choices button")
-        p.clock.fast_forward(30000)
+        assert "Year integrity" in p.inner_text(".danger")
         screenshot(p, f"incident-{index}")
         p.tap(".danger button")
         for step, percent in enumerate([6, 34, 67, 84, 99]):
@@ -87,50 +86,51 @@ with sync_playwright() as pw:
                 p.tap("#resolve")
                 assert p.inner_text("#logs") == original
                 screenshot(p, f"purge-{index}")
-            p.tap("#resolve")
-        p.clock.fast_forward(30000)
+            if step < 4:
+                p.tap("#resolve")
+        assert p.is_visible(".mail")
         p.tap("#remind")
         assert "2028" in p.inner_text("#denied")
         screenshot(p, f"post-{index}")
-        p.tap("#open")
+        p.tap("#resolve")
         p.wait_for_selector("#swipe")
         if index == 1:
-            p.focus(".window button")
             p.keyboard.press("Enter")
+            assert p.is_visible(".ticket")
         else:
             area = p.locator("#swipe").bounding_box()
             p.mouse.move(area["x"] + 60, area["y"] + 101)
             p.mouse.down()
             p.mouse.move(area["x"] + 60, area["y"] + 10, steps=6)
             p.mouse.up()
-        p.clock.fast_forward(30000)
-        assert p.inner_text(".exit h1") == "2026"
-        p.tap("#cross")
-        p.clock.fast_forward(30000)
-        assert p.inner_text(".exit h1") == "2027"
-        screenshot(p, f"arrival-{index}")
-        p.tap("#collect")
+            p.wait_for_selector("#fast")
+            p.clock.fast_forward(1400)
+            screenshot(p, "flight")
+            p.clock.fast_forward(4000)
         p.wait_for_selector(".ticket")
         p.close()
 
-    for selector in [".danger", "#logs", "#open", "#swipe", "#cross", "#collect"]:
-        p = fresh(browser, 320, 568)
+    for selector in [".danger", "#logs", ".mail", "#swipe", "#fast"]:
+        p = fresh(browser, 320, 568, "no-preference" if selector == "#fast" else "reduce")
         p.tap("#accept")
         p.tap(".choices button:first-child")
-        p.tap(".choices button")
         if selector != ".danger":
             p.tap(".danger button")
         if selector not in (".danger", "#logs"):
-            for _ in range(5):
+            for _ in range(4):
                 p.tap("#resolve")
-        if selector in ("#swipe", "#cross", "#collect"):
-            p.tap("#open")
-        if selector in ("#cross", "#collect"):
-            p.tap(".window button")
-        if selector == "#collect":
-            p.tap("#cross")
+        if selector in ("#swipe", "#fast"):
+            p.tap("#resolve")
+        if selector == "#fast":
+            p.tap("#swipe")
         p.wait_for_selector(selector)
         screenshot(p, "small-" + selector[1:])
+        if selector == "#fast":
+            p.click("#fast")
+            p.wait_for_selector(".ticket")
+            p.click("#replay")
+            p.wait_for_timeout(3250)
+            assert p.is_visible("#accept")
         p.tap("#skip")
         p.wait_for_selector(".ticket")
         p.close()

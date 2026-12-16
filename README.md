@@ -1,6 +1,8 @@
 # 1707.BEER · Escape 2026
 
-An interactive New Year’s Eve invitation for Mumbai. A message from 2027 interrupts a fictional year deletion. Each scene waits for a guest action. Guests can page back through the five file jokes, swipe or tap to release the lock, cross midnight at their own pace, or skip to the invitation from any scene. The site uses locally served artwork, browser modules and optional sound. No tracking scripts.
+An interactive New Year’s Eve invitation for Mumbai. A message from 2027 interrupts a fictional year deletion. The relay boots, prints messages, runs a diagnostic and recovers mail automatically. Each joke waits for a response and guests can go back through the five files. Launching the transfer flies through a procedural canvas wormhole straight to the invite. Reduced motion skips the flight and reveals text immediately. Sound is optional.
+
+Tap the commands or use Enter for the main command, 1–3 for replies, left arrow for the previous file and Esc to skip to the invitation. The launch accepts an upward swipe too. The browser remembers the reveal for this tab. Reboot the relay on the invitation to replay. No tracking scripts.
 
 ## Deploy on Vercel
 
@@ -49,4 +51,4 @@ The 12 artifacts in [public/content.js](public/content.js) reference memes circu
 
 - [Google India’s Year in Search](https://trends.withgoogle.com/year-in-search/2026/in/), [India Today](https://www.indiatoday.in/trending-news/story/what-were-indias-biggest-meme-obsessions-in-2026-googles-top-10-list-has-the-answer-3057526-2026-12-09) and [Hindustan Times](https://www.hindustantimes.com/trending/top-5-memes-in-india-in-2026-santy-sharma-iphone-joke-varun-dhawans-grins-67-and-more-101796896769591.html) informed the penguin, asymmetric smile, Santy Sharma iPhone, Jaldi the Late, Ravi Kishan and 6–7 references.
 - The host’s FSD supplied the reset, Punch, Fruit Love Island, Jimothy, Jupiter and Pord prompts. The diagnostic jokes are original. No meme clips or celebrity images are hosted.
-- Generated clockwork harbour and sealed dispatch artwork, an original SVG hourglass and locally hosted subsets of [DM Mono](public/OFL.txt) and [Cormorant Garamond](public/OFL-Cormorant.txt) under the SIL Open Font License.
+- Procedural terminal graphics, original SVG icons, generated clockwork harbour on the downloadable souvenir and locally hosted subsets of [DM Mono](public/OFL.txt) and [Cormorant Garamond](public/OFL-Cormorant.txt) under the SIL Open Font License.

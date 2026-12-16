@@ -12,7 +12,7 @@ export const story = {
     ['source?', 'trust me bro.pdf — digitally signed.'],
   ],
   warning: ['We’ve recovered an extraction coordinate.', 'Do NOT close this tab. Or do. We have a fallback.'],
-  escape: ['The invite is not corrupted.', 'It’s on the other side.', 'Your extraction window is open.', 'Swipe up. Leave the brainrot behind.'],
+  escape: ['Your extraction window is open.', 'Leave the brainrot behind.'],
 }
 
 // The labels refer to circulation, not dates of origin. See the editorial notes in README.

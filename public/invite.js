@@ -40,10 +40,10 @@ async function share(status) {
 export function showInvite(stage, replay, archive) {
   stage.innerHTML = `
     <section class="ticket">
-      <div class="bar"><span>Migration successful</span><span>NYE // 27</span></div>
+      <div class="bar"><span>Link established</span><b>2027</b></div>
       <div class="body">
-        <p class="eyebrow">You made it to 2027</p>
-        <h1>You've got<br><span>a party!</span></h1>
+        <p class="receipt">Transfer complete. Cultural baggage left in 2026.</p>
+        <h1>You've got a party!<span class="cursor"></span></h1>
         <p class="party-name">${event.name}</p>
         <div class="details" aria-live="polite">
           <p id="loading-details">Loading party details…</p>
@@ -61,7 +61,7 @@ export function showInvite(stage, replay, archive) {
         <p id="share-status" role="status"></p>
         <p class="host">Host contact • <span>Reply in the chat that sent you this invite.</span></p>
       </div>
-      <div class="tools"><button id="archive">Quarantine archive</button><button id="replay">Replay system failure</button></div>
+      <div class="tools"><button id="archive">File archive</button><button id="replay">Reboot relay</button></div>
       <p class="signature">1707.BEER — Responsibly irresponsible since 2026</p>
     </section>`
   const $ = s => stage.querySelector(s)
