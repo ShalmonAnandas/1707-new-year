@@ -1,11 +1,7 @@
 export const event = {
   name: 'The 1707 New Year Incident',
   url: 'https://1707.beer/',
-  startsAt: '2026-12-31T20:00:00+05:30',
   timezone: 'Asia/Kolkata',
-  venue: '406, Raghav 145',
-  address: 'Nehru Nagar, Kurla East, Mumbai 400024',
-  contact: 'Reply in the chat that sent you this invite.',
 }
 
 export const story = {
@@ -21,7 +17,7 @@ export const story = {
 
 // The labels refer to circulation, not dates of origin. See the editorial notes in README.
 export const artifacts = [
-  ['NIHILIST_PENGUIN.GPS', 'Route to Kurla recalculated. Subject still walking towards the mountains.'],
+  ['NIHILIST_PENGUIN.GPS', 'Route to extraction point recalculated. Subject still walking towards the mountains.'],
   ['VARUN_SMILE.PNG', 'Face ID 50% complete. Waiting for the other half to smile.'],
   ['SANTY_IPHONE.EMI', '₹3 lakh device detected. Balance insufficient for auto home.'],
   ['JALDI_THE_LATE.SYS', 'Guest left five minutes ago. Guest is still in the shower.'],

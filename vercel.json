@@ -3,6 +3,10 @@
   "framework": null,
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "rewrites": [
+    {"source":"/invite.html", "destination":"/api/invite?format=html"},
+    {"source":"/party.ics", "destination":"/api/invite?format=calendar"}
+  ],
   "headers": [{
     "source": "/(.*)",
     "headers": [

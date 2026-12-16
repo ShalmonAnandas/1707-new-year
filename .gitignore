@@ -5,3 +5,4 @@ dist/
 .local/
 test-results/
 __pycache__/
+!.env.example
