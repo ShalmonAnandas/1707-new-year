@@ -1,0 +1,100 @@
+"""Run alongside npm run dev using Python Playwright and Google Chrome."""
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+origin = "http://127.0.0.1:1707"
+Path("test-results").mkdir(exist_ok=True)
+errors = []
+
+
+def screenshot(page, name):
+    page.screenshot(path=f"test-results/{name}.png", full_page=True)
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), name
+
+
+def fresh(browser, width=390, height=844, motion="reduce"):
+    page = browser.new_page(viewport={"width": width, "height": height},
+                            has_touch=True, reduced_motion=motion)
+    page.set_default_timeout(11000)
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(origin)
+    page.evaluate("document.fonts.ready")
+    return page
+
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(channel="chrome")
+    for w, h in [(1440, 900), (390, 844), (320, 568), (640, 400)]:
+        p = fresh(browser, w, h)
+        screenshot(p, f"boot-{w}")
+        assert p.locator("#audio").get_attribute("aria-pressed") == "false"
+        p.tap("#skip")
+        screenshot(p, f"invite-{w}")
+        assert "8:00 PM IST" in p.inner_text("main")
+        assert "400024" in p.inner_text("main")
+        assert "Raghav%20145" in p.locator("a[target=_blank]").get_attribute("href")
+        p.reload()
+        p.wait_for_selector(".ticket")
+        p.click("#archive")
+        assert p.locator("article").count() == 12
+        p.keyboard.press("Escape")
+        p.click("#replay")
+        p.wait_for_selector("#accept")
+        p.close()
+
+    for index, phrase in enumerate(["classified", "qualified", "digitally signed"]):
+        p = fresh(browser, motion="no-preference" if index == 2 else "reduce")
+        p.tap("#accept")
+        if index == 0:
+            screenshot(p, "messenger")
+        p.locator(".choices button").nth(index).tap()
+        assert phrase in p.inner_text("#thread")
+        if index == 0:
+            p.tap("#skip")
+            p.wait_for_selector(".ticket")
+            p.close()
+            continue
+        p.tap(".choices button")
+        p.tap(".danger button")
+        p.get_by_text("WHY IS IT ALWAYS 67").wait_for()
+        screenshot(p, f"purge-{index}")
+        p.tap("#remind")
+        assert "2028" in p.inner_text("#denied")
+        p.tap("#open")
+        p.wait_for_selector("#swipe")
+        if index == 1:
+            p.focus(".window button")
+            p.keyboard.press("Enter")
+        else:
+            area = p.locator("#swipe").bounding_box()
+            p.mouse.move(area["x"] + 60, area["y"] + 101)
+            p.mouse.down()
+            p.mouse.move(area["x"] + 60, area["y"] + 10, steps=6)
+            p.mouse.up()
+        p.wait_for_selector(".exit")
+        p.wait_for_selector(".ticket")
+        p.close()
+
+    p = fresh(browser)
+    p.tap("#skip")
+    p.tap(".responses button:first-child")
+    p.fill('input[name=name]', 'Test guest')
+    p.route("**/api/rsvp", lambda route: route.abort())
+    p.tap("#rsvp button")
+    p.wait_for_selector("#rsvp [role=alert]:not(:empty)")
+    assert not p.locator(".confirmed").count()
+    p.unroute("**/api/rsvp")
+    p.tap("#rsvp button")
+    p.wait_for_selector(".confirmed")
+    assert "Clearance" in p.text_content(".confirmed")
+    p.reload()
+    p.click(".confirmed button")
+    p.click(".responses button:last-child")
+    p.click("#rsvp button")
+    p.wait_for_selector(".confirmed")
+    assert "Exemption" in p.text_content(".confirmed")
+    p.reload()
+    p.wait_for_selector(".confirmed")
+    assert "Exemption" in p.text_content(".confirmed")
+    assert not errors, errors
+    browser.close()
