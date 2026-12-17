@@ -5,32 +5,23 @@ const clamp = n => Math.min(1, Math.max(0, n))
 const ease = n => n * n * (3 - 2 * n)
 const bearings = Array.from({length:120}, (_, i) => turn(tau * i / 120))
 
-export function createField(canvas, reduced) {
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return null
-  const dust = Array.from({length:750}, () => ({
+function createDust() {
+  return Array.from({length:750}, () => ({
     a:Math.random() * tau, z:Math.random(), size:.3 + Math.random() ** 3 * 1.6,
   }))
-  let width, height, radius, frame, flight, last = -100, start = performance.now()
-  function resize() {
-    width = canvas.clientWidth
-    height = canvas.clientHeight
-    const scale = Math.min(devicePixelRatio, 2, 1800 / Math.max(width,height))
-    canvas.width = Math.round(width * scale)
-    canvas.height = Math.round(height * scale)
-    radius = Math.min(width, height) * .425
-    ctx.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height / 2)
-    schedule()
-  }
+}
 
-  function circle(r, color, line = 1, x = 0, y = 0) {
-    ctx.beginPath()
-    ctx.arc(x, y, r, 0, tau)
-    ctx.lineWidth = line
-    ctx.strokeStyle = color
-    ctx.stroke()
-  }
+function circle(ctx, r, color, line = 1, x = 0, y = 0) {
+  ctx.beginPath()
+  ctx.arc(x, y, r, 0, tau)
+  ctx.lineWidth = line
+  ctx.strokeStyle = color
+  ctx.stroke()
+}
 
+// Draw one frame around the current origin, also used for the static guest pass.
+export function drawField(ctx, width, height, t = 0, elapsed = 0, dust = createDust()) {
+  const radius = Math.min(width, height) * .425
   function instrument(t) {
     const r = radius
     ctx.strokeStyle = '#71958b4a'
@@ -41,8 +32,8 @@ export function createField(canvas, reduced) {
       ctx.moveTo(i*r, -height/2); ctx.lineTo(i*r, height/2)
     }
     ctx.stroke()
-    circle(r, '#8ba99b7a')
-    circle(r*.85, '#71958b55')
+    circle(ctx, r, '#8ba99b7a')
+    circle(ctx, r*.85, '#71958b55')
     ctx.beginPath()
     bearings.forEach(([x,y], i) => {
       const length = i%10 === 0 ? .915 : i%5 === 0 ? .94 : .973
@@ -118,6 +109,30 @@ export function createField(canvas, reduced) {
     }
   }
 
+  ctx.save()
+  instrument(t)
+  ctx.restore()
+  ctx.save()
+  ctx.globalAlpha = 1 - ease(elapsed/.55)
+  vortex(t, 1 + 7*(elapsed/.55)**3)
+  ctx.restore()
+}
+
+export function createField(canvas, reduced) {
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+  const dust = createDust()
+  let width, height, frame, flight, last = -100, start = performance.now()
+  function resize() {
+    width = canvas.clientWidth
+    height = canvas.clientHeight
+    const scale = Math.min(devicePixelRatio, 2, 1800 / Math.max(width,height))
+    canvas.width = Math.round(width * scale)
+    canvas.height = Math.round(height * scale)
+    ctx.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height / 2)
+    schedule()
+  }
+
   // Travel along a curved centreline. Project the same points at two
   // distances for streaks that accelerate and fan out towards the camera.
   function tunnel(t) {
@@ -140,7 +155,7 @@ export function createField(canvas, reduced) {
       const z = (i/60 + 1 - travel%1)%1
       const {x,y,r} = project(z)
       ctx.globalAlpha = (1-z) * .68
-      circle(r, i%4 ? '#86c8bc77' : '#ffb355', i%4 ? 1 : 1.8, x,y)
+      circle(ctx, r, i%4 ? '#86c8bc77' : '#ffb355', i%4 ? 1 : 1.8, x,y)
     }
     for (const {a,z,size} of dust) {
       const depth = (z + 1 - travel%1)%1
@@ -184,11 +199,7 @@ export function createField(canvas, reduced) {
     const elapsed = flight ? Math.max(0,(now-flight.start)/1000) : 0
     ctx.save()
     if (elapsed < .55) {
-      ctx.save()
-      instrument(t)
-      ctx.restore()
-      ctx.globalAlpha = 1 - ease(elapsed/.55)
-      vortex(t, 1 + 7*(elapsed/.55)**3)
+      drawField(ctx, width, height, t, elapsed, dust)
     } else {
       tunnel((elapsed-.55)/2.55)
     }
