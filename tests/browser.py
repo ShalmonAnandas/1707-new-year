@@ -1,4 +1,5 @@
 """Run alongside npm run dev using Python Playwright and Google Chrome."""
+from base64 import b64encode
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -10,6 +11,34 @@ errors = []
 def screenshot(page, name):
     page.screenshot(path=f"test-results/{name}.png", full_page=True)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), name
+
+
+def check_pass(page, download, filename):
+    assert download.suggested_filename == "1707-pass.png"
+    path = Path("test-results") / filename
+    download.save_as(path)
+    # Decode the actual download and check for the wireframe and guest text.
+    assert page.evaluate("""async data => {
+        const img = new Image()
+        img.src = 'data:image/png;base64,' + data
+        await img.decode()
+        if (img.width !== 1200 || img.height !== 760) return false
+        const canvas = document.createElement('canvas')
+        canvas.width = img.width
+        canvas.height = img.height
+        const ctx = canvas.getContext('2d')
+        ctx.drawImage(img, 0, 0)
+        function pixels(x, y, w, h, matches) {
+            const {data} = ctx.getImageData(x, y, w, h)
+            let count = 0
+            for (let i = 0; i < data.length; i += 4) {
+                if (matches(data[i], data[i+1], data[i+2])) count++
+            }
+            return count
+        }
+        return pixels(700, 200, 390, 350, (r,g,b) => r > 170 && r > b*1.5) > 2000 &&
+            pixels(52, 550, 536, 90, (r,g,b) => r > 180 && g > 180 && b > 160) > 300
+    }""", b64encode(path.read_bytes()).decode())
 
 
 def fresh(browser, width=390, height=844, motion="reduce"):
@@ -176,8 +205,13 @@ with sync_playwright() as pw:
     assert "Clearance" in p.text_content(".confirmed")
     with p.expect_download() as result:
         p.click("#pass")
-    assert result.value.suggested_filename == "1707-pass.png"
-    result.value.save_as("test-results/pass.png")
+    check_pass(p, result.value, "pass.png")
+    with p.expect_download() as long_pass:
+        p.evaluate("""async () => {
+            const {downloadPass} = await import('/pass.js')
+            await downloadPass('W'.repeat(60), '31 December 2026', '11:30 PM IST')
+        }""")
+    check_pass(p, long_pass.value, "pass-long.png")
     assert p.request.get(origin + "/api/guests").json() == {"names": ["Test guest"]}
     # Keep demo addresses off third-party services. Verify the actual embed URL.
     p.route("https://www.google.com/maps**", lambda route: route.fulfill(
