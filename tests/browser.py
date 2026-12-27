@@ -72,6 +72,30 @@ with sync_playwright() as pw:
         p.wait_for_selector("#accept")
         p.close()
 
+    # The constellation follows the guest list, including changes while open.
+    for w, h in [(1440, 900), (390, 844)]:
+        guests = [f"Guest {i}" for i in range(1, 6)]
+        p = browser.new_page(viewport={"width": w, "height": h})
+        p.on("pageerror", lambda error: errors.append(str(error)))
+        p.route("**/api/guests", lambda route: route.fulfill(json={"names": guests}))
+        p.clock.install()
+        p.goto(origin)
+        for count, label in [(5, "Cassiopeia / 5 stars"), (20, "Ursa Major / 20 stars"),
+                             (24, "Ursa Major / 24 guests"), (0, "Awaiting first star")]:
+            guests = [f"Guest {i}" for i in range(1, count + 1)]
+            p.clock.fast_forward(30000)
+            p.wait_for_function("label => document.querySelector('#figure').textContent === label", arg=label)
+            p.clock.run_for(1000)
+            screenshot(p, f"constellation-{w}-{count}-morph")
+            p.clock.run_for(3000)
+            screenshot(p, f"constellation-{w}-{count}")
+        # A failed refresh keeps the last chart.
+        p.unroute("**/api/guests")
+        p.route("**/api/guests", lambda route: route.abort())
+        p.clock.fast_forward(30000)
+        assert p.inner_text("#figure").lower() == "awaiting first star"
+        p.close()
+
     p = fresh(browser)
     p.route("**/api/invite", lambda route: route.abort())
     p.tap("#skip")
