@@ -1,3 +1,5 @@
+import { createSky } from './sky.js'
+
 // A shared instrument and flight view. All drawing is in CSS pixels.
 const tau = 2 * Math.PI
 const turn = a => [Math.cos(a), Math.sin(a)]
@@ -19,45 +21,46 @@ function circle(ctx, r, color, line = 1, x = 0, y = 0) {
   ctx.stroke()
 }
 
-// Draw one frame around the current origin, also used for the static guest pass.
-export function drawField(ctx, width, height, t = 0, elapsed = 0, dust = createDust()) {
-  const radius = Math.min(width, height) * .425
-  function instrument(t) {
-    const r = radius
-    ctx.strokeStyle = '#71958b4a'
-    ctx.lineWidth = 1
-    ctx.beginPath()
-    for (let i = -1; i <= 1; i++) {
-      ctx.moveTo(-width/2, i*r); ctx.lineTo(width/2, i*r)
-      ctx.moveTo(i*r, -height/2); ctx.lineTo(i*r, height/2)
-    }
-    ctx.stroke()
-    circle(ctx, r, '#8ba99b7a')
-    circle(ctx, r*.85, '#71958b55')
-    ctx.beginPath()
-    bearings.forEach(([x,y], i) => {
-      const length = i%10 === 0 ? .915 : i%5 === 0 ? .94 : .973
-      ctx.moveTo(x*r, y*r)
-      ctx.lineTo(x*r*length, y*r*length)
-    })
-    ctx.strokeStyle = '#a0beb499'
-    ctx.stroke()
-    ctx.rotate(t * .14)
-    for (let i = 0; i < 4; i++) {
-      ctx.rotate(tau/4)
-      ctx.fillStyle = i ? '#8caa9b' : '#ffbf67'
-      ctx.fillRect(-2, r-2, 4, 4)
-      ctx.beginPath()
-      ctx.arc(0, 0, r * 1.04, .06, .42)
-      ctx.strokeStyle = '#89ae9e99'
-      ctx.stroke()
-    }
+// The dial behind both the constellation and the guest pass.
+function instrument(ctx, width, height, t) {
+  const r = Math.min(width, height) * .425
+  ctx.strokeStyle = '#71958b4a'
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  for (let i = -1; i <= 1; i++) {
+    ctx.moveTo(-width/2, i*r); ctx.lineTo(width/2, i*r)
+    ctx.moveTo(i*r, -height/2); ctx.lineTo(i*r, height/2)
   }
+  ctx.stroke()
+  circle(ctx, r, '#8ba99b7a')
+  circle(ctx, r*.85, '#71958b55')
+  ctx.beginPath()
+  bearings.forEach(([x,y], i) => {
+    const length = i%10 === 0 ? .915 : i%5 === 0 ? .94 : .973
+    ctx.moveTo(x*r, y*r)
+    ctx.lineTo(x*r*length, y*r*length)
+  })
+  ctx.strokeStyle = '#a0beb499'
+  ctx.stroke()
+  ctx.rotate(t * .14)
+  for (let i = 0; i < 4; i++) {
+    ctx.rotate(tau/4)
+    ctx.fillStyle = i ? '#8caa9b' : '#ffbf67'
+    ctx.fillRect(-2, r-2, 4, 4)
+    ctx.beginPath()
+    ctx.arc(0, 0, r * 1.04, .06, .42)
+    ctx.strokeStyle = '#89ae9e99'
+    ctx.stroke()
+  }
+}
 
+// Draw the still wormhole for the guest pass around the current origin.
+export function drawField(ctx, width, height) {
+  const dust = createDust()
   // Stacked, tilted cross sections form a pinched torus. Connect adjacent
   // sections along twisting meridians so its depth reads even on a still frame.
-  function vortex(t, zoom) {
-    const r = radius * zoom
+  function vortex(t) {
+    const r = Math.min(width, height) * .425
     ctx.rotate(-.38 + .08 * Math.sin(t*.42))
     const glow = ctx.createRadialGradient(0,0,0,0,0,r)
     glow.addColorStop(0,'#060d0c')
@@ -110,11 +113,10 @@ export function drawField(ctx, width, height, t = 0, elapsed = 0, dust = createD
   }
 
   ctx.save()
-  instrument(t)
+  instrument(ctx, width, height, 0)
   ctx.restore()
   ctx.save()
-  ctx.globalAlpha = 1 - ease(elapsed/.55)
-  vortex(t, 1 + 7*(elapsed/.55)**3)
+  vortex(0)
   ctx.restore()
 }
 
@@ -122,6 +124,7 @@ export function createField(canvas, reduced) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
   const dust = createDust()
+  const sky = createSky()
   let width, height, frame, flight, last = -100, start = performance.now()
   function resize() {
     width = canvas.clientWidth
@@ -192,14 +195,20 @@ export function createField(canvas, reduced) {
       return
     }
     if (!reduced.matches) schedule()
-    if (!flight && !reduced.matches && now - last < 50) return
+    if (!flight && !reduced.matches && now - last < 33) return
     last = now
     ctx.clearRect(-width/2,-height/2,width,height)
     const t = reduced.matches ? 0 : (now-start)/1000
     const elapsed = flight ? Math.max(0,(now-flight.start)/1000) : 0
     ctx.save()
     if (elapsed < .55) {
-      drawField(ctx, width, height, t, elapsed, dust)
+      ctx.save()
+      instrument(ctx, width, height, t)
+      ctx.restore()
+      const zoom = 1 + 7*(elapsed/.55)**3
+      ctx.globalAlpha = 1 - ease(elapsed/.55)
+      ctx.scale(zoom, zoom)
+      sky.draw(ctx, width, height, t, reduced.matches)
     } else {
       tunnel((elapsed-.55)/2.55)
     }
@@ -208,7 +217,15 @@ export function createField(canvas, reduced) {
   new ResizeObserver(resize).observe(canvas)
   document.addEventListener('visibilitychange', schedule)
   reduced.addEventListener('change', schedule)
+  document.fonts.load('12px DM').then(() => {
+    sky.remeasure()
+    schedule()
+  }).catch(() => {})
   return {
+    setGuests(names) {
+      sky.set(names)
+      schedule()
+    },
     fly(done) {
       flight = {start:performance.now(), done}
       resize()

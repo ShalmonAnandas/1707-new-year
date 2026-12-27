@@ -1,6 +1,7 @@
 import { artifacts, files, story } from './content.js'
 import { showInvite } from './invite.js'
 import { createField } from './field.js'
+import { caption } from './sky.js'
 
 const $ = s => document.querySelector(s)
 const stage = $('main')
@@ -13,6 +14,20 @@ const clock = new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Kolkata', timeSty
 function tick() { $('time').textContent = clock.format(Date.now()) + ' IST' }
 tick()
 setInterval(tick, 1000)
+
+// Each confirmed guest is a star. Keep the last chart if a refresh fails.
+async function chart() {
+  if (!field || scene === 'invite' || document.hidden) return
+  try {
+    const response = await fetch('/api/guests', {cache:'no-store', signal:AbortSignal.timeout(10000)})
+    if (!response.ok) return
+    const {names} = await response.json()
+    field.setGuests(names)
+    $('#figure').textContent = caption(names.length)
+  } catch {}
+}
+setInterval(chart, 30000)
+document.addEventListener('visibilitychange', chart)
 
 let audio
 let sweep
@@ -55,6 +70,7 @@ function enter(id, status, html) {
 function start() {
   enter('boot', 'Receiver online', boot)
   $('#accept').onclick = chat
+  chart()
 }
 
 // Printing is cosmetic. The log stays readable and every command works immediately.

@@ -39,7 +39,7 @@ export async function downloadPass(guest, date, time) {
     for (let x = 0; x < 1200; x += 6) block(x, y, 1, 1, '#85998030')
   }
 
-  // The same field and graticule as the receiver, frozen before launch.
+  // The wormhole on the receiver's graticule. No other guests' names here.
   ctx.save()
   ctx.translate(896, 376)
   drawField(ctx, 506, 506)
